@@ -1,0 +1,49 @@
+# Image for the inventory shop-migration container E2E:
+#   PostgreSQL 16 (official image) + etcd 3.4 (v2 DCS API for Patroni)
+#   + Patroni 4.1.5 (the working tree under /workspace)
+#   + the inventory migration service / clients / container scenario runner.
+#
+# Build from the repository root (/workspace), as the compose file does:
+#   docker build -f inventory_migration/docker/Dockerfile.inv \
+#     -t inventory-migration-e2e:latest .
+FROM postgres:16-bookworm
+
+ARG ETCD_VERSION=v3.4.23
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/opt/inventory_migration:/opt/patroni-src:/opt/venv/lib/python3.11/site-packages \
+    INV_PGBIN=/usr/lib/postgresql/16/bin \
+    INV_ETCD=/usr/local/bin/etcd \
+    INV_PYLIBS=/opt/venv/lib/python3.11/site-packages \
+    PGUSER=postgres
+
+USER root
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        python3 python3-venv python3-pip curl ca-certificates jq bash docker-cli; \
+    ARCH="$(dpkg --print-architecture)"; \
+    curl -fsSL "https://github.com/etcd-io/etcd/releases/download/${ETCD_VERSION}/etcd-${ETCD_VERSION}-linux-${ARCH}.tar.gz" \
+        | tar xz -C /usr/local/bin --strip-components=1 --wildcards --no-anchored etcd etcdctl; \
+    etcd --version; \
+    python3 -m venv /opt/venv; \
+    /opt/venv/bin/pip install --no-cache-dir \
+        "psycopg2-binary>=2.9" "PyYAML>=6" "python-etcd>=0.4.3,<0.5" "urllib3<2" \
+        "click>=8" "prettytable>=0.7" "python-dateutil" "psutil>=2" \
+        "python-json-logger>=2" "ydiff>=1.2,<1.5,!=1.4.0,!=1.4.1" "cryptography"; \
+    rm -rf /var/lib/apt/lists/*
+
+# Patroni source (the working tree under test).
+COPY patroni.py patronictl.py setup.py requirements.txt /opt/patroni-src/
+COPY patroni /opt/patroni-src/patroni
+
+# Inventory service, clients and Docker scenario.
+COPY inventory_migration /opt/inventory_migration
+
+RUN chmod +x /opt/inventory_migration/docker/wait_marker.sh \
+    && mkdir -p /runs/ledgers /runs/markers /runs/stop /var/lib/invm/state \
+    && chown -R postgres:postgres /var/lib/postgresql/data /runs \
+       /var/lib/invm /opt/inventory_migration /opt/patroni-src
+
+WORKDIR /opt/inventory_migration

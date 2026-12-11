@@ -1,0 +1,460 @@
+# Containerized inventory shop-migration E2E.
+#
+# Every role runs in its own container on the `invnet` bridge, matching the
+# required topology:
+#   DCS:             inv-etcd-a, inv-etcd-b (etcd 3.4, v2 API)
+#   Patroni PG16:    inv-a-primary, inv-a-replica (cluster-a / scope inv-a-docker)
+#                    inv-b-primary, inv-b-replica (cluster-b / scope inv-b-docker)
+#   inventory entry: inv-entry-1 (:18181), inv-entry-2 (:18182), sharing the
+#                    inv-state volume (clusters.json + routing.json + migrations)
+#   fault proxy:     inv-fault-proxy (:18281 -> entry-1; control :18282)
+#   clients:         inv-client-w1 (move shop via proxy->entry-1),
+#                    inv-client-w2 (move shop via entry-2),
+#                    inv-client-q  (continuous inventory polls, both entries),
+#                    inv-client-oa (shop-a-other on cluster-a),
+#                    inv-client-ob (shop-b-other on cluster-b),
+#                    inv-client-special-lost / -retry (one-shot choreography)
+#   orchestrator:    inv-runner runs docker_scenario.py (same assertions as the
+#                    local run_e2e.py), drives the marker gates and stops/starts
+#                    cluster-a containers through the mounted Docker socket.
+#
+# Run via ./run_docker_e2e.sh.
+name: inventory-migration
+
+x-image: &image
+  image: inventory-migration-e2e:latest
+  build:
+    context: ../..
+    dockerfile: inventory_migration/docker/Dockerfile.inv
+
+x-patroni-node: &patroni-node
+  <<: *image
+  user: postgres
+  networks: [invnet]
+  restart: "no"
+  entrypoint: ["/opt/venv/bin/python", "/opt/inventory_migration/docker/render_and_run.py"]
+
+x-entry: &entry
+  <<: *image
+  networks: [invnet]
+  restart: "no"
+  volumes:
+    - inv-state:/var/lib/invm/state
+  environment:
+    INVM_STATE_DIR: /var/lib/invm/state
+    INVM_CLUSTERS_FILE: /var/lib/invm/state/clusters.json
+    INVM_ROUTING_FILE: /var/lib/invm/state/routing.json
+    INVM_HTTP_HOST: "0.0.0.0"
+  depends_on:
+    state-init:
+      condition: service_completed_successfully
+
+x-client: &client
+  <<: *image
+  networks: [invnet]
+  restart: "no"
+  entrypoint: ["/opt/inventory_migration/docker/wait_marker.sh"]
+  volumes:
+    - inv-runs:/runs
+
+networks:
+  invnet:
+    driver: bridge
+
+volumes:
+  pg-a-primary-data:
+  pg-a-replica-data:
+  pg-b-primary-data:
+  pg-b-replica-data:
+  inv-state:
+  inv-runs:
+
+services:
+  # ---------------- DCS ----------------------------------------------------
+  etcd-a:
+    <<: *image
+    container_name: inv-etcd-a
+    networks: [invnet]
+    restart: "no"
+    entrypoint: ["/usr/local/bin/etcd"]
+    command:
+      - --name=etcd-a
+      - --enable-v2=true
+      - --data-dir=/tmp/etcd-a
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-a:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-a:2380
+      - --initial-cluster=etcd-a=http://etcd-a:2380
+
+  etcd-b:
+    <<: *image
+    container_name: inv-etcd-b
+    networks: [invnet]
+    restart: "no"
+    entrypoint: ["/usr/local/bin/etcd"]
+    command:
+      - --name=etcd-b
+      - --enable-v2=true
+      - --data-dir=/tmp/etcd-b
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-b:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-b:2380
+      - --initial-cluster=etcd-b=http://etcd-b:2380
+
+  # ---------------- cluster A ---------------------------------------------
+  a-primary:
+    <<: *patroni-node
+    container_name: inv-a-primary
+    depends_on: [etcd-a]
+    environment:
+      CLUSTER_SCOPE: inv-a-docker
+      NODE_NAME: a-primary
+      ETCD_HOST: etcd-a:2379
+      PG_CONNECT_ADDRESS: a-primary:5432
+      REST_CONNECT_ADDRESS: a-primary:8008
+    volumes:
+      - pg-a-primary-data:/var/lib/postgresql/data
+
+  a-replica:
+    <<: *patroni-node
+    container_name: inv-a-replica
+    depends_on: [etcd-a]
+    environment:
+      CLUSTER_SCOPE: inv-a-docker
+      NODE_NAME: a-replica
+      ETCD_HOST: etcd-a:2379
+      PG_CONNECT_ADDRESS: a-replica:5432
+      REST_CONNECT_ADDRESS: a-replica:8008
+    volumes:
+      - pg-a-replica-data:/var/lib/postgresql/data
+
+  # ---------------- cluster B ---------------------------------------------
+  b-primary:
+    <<: *patroni-node
+    container_name: inv-b-primary
+    depends_on: [etcd-b]
+    environment:
+      CLUSTER_SCOPE: inv-b-docker
+      NODE_NAME: b-primary
+      ETCD_HOST: etcd-b:2379
+      PG_CONNECT_ADDRESS: b-primary:5432
+      REST_CONNECT_ADDRESS: b-primary:8008
+    volumes:
+      - pg-b-primary-data:/var/lib/postgresql/data
+
+  b-replica:
+    <<: *patroni-node
+    container_name: inv-b-replica
+    depends_on: [etcd-b]
+    environment:
+      CLUSTER_SCOPE: inv-b-docker
+      NODE_NAME: b-replica
+      ETCD_HOST: etcd-b:2379
+      PG_CONNECT_ADDRESS: b-replica:5432
+      REST_CONNECT_ADDRESS: b-replica:8008
+    volumes:
+      - pg-b-replica-data:/var/lib/postgresql/data
+
+  # ---------------- shared routing/state initialization -------------------
+  state-init:
+    <<: *image
+    container_name: inv-state-init
+    networks: [invnet]
+    restart: "no"
+    entrypoint: ["/opt/venv/bin/python", "/opt/inventory_migration/docker/render_state.py"]
+    environment:
+      INVM_STATE_DIR: /var/lib/invm/state
+    volumes:
+      - inv-state:/var/lib/invm/state
+
+  # ---------------- two inventory entry instances -------------------------
+  entry-1:
+    <<: *entry
+    container_name: inv-entry-1
+    command: ["/opt/venv/bin/python", "-m", "invmig.server"]
+    environment:
+      INVM_STATE_DIR: /var/lib/invm/state
+      INVM_CLUSTERS_FILE: /var/lib/invm/state/clusters.json
+      INVM_ROUTING_FILE: /var/lib/invm/state/routing.json
+      INVM_HTTP_HOST: "0.0.0.0"
+      INVM_HTTP_PORT: "18181"
+      INVM_INSTANCE_ID: "entry-1"
+    ports:
+      - "18181:18181"
+
+  entry-2:
+    <<: *entry
+    container_name: inv-entry-2
+    command: ["/opt/venv/bin/python", "-m", "invmig.server"]
+    environment:
+      INVM_STATE_DIR: /var/lib/invm/state
+      INVM_CLUSTERS_FILE: /var/lib/invm/state/clusters.json
+      INVM_ROUTING_FILE: /var/lib/invm/state/routing.json
+      INVM_HTTP_HOST: "0.0.0.0"
+      INVM_HTTP_PORT: "18182"
+      INVM_INSTANCE_ID: "entry-2"
+    ports:
+      - "18182:18182"
+
+  # ---------------- response-loss fault proxy in front of entry-1 ---------
+  fault-proxy:
+    <<: *image
+    container_name: inv-fault-proxy
+    networks: [invnet]
+    restart: "no"
+    depends_on: [entry-1]
+    command:
+      - /opt/venv/bin/python
+      - -m
+      - invmig.fault_proxy
+      - --listen-host
+      - "0.0.0.0"
+      - --listen-port
+      - "18281"
+      - --control-port
+      - "18282"
+      - --upstream-host
+      - entry-1
+      - --upstream-port
+      - "18181"
+      - --event-log
+      - /runs/ledgers/proxy-events.jsonl
+    volumes:
+      - inv-runs:/runs
+    ports:
+      - "18281:18281"
+      - "18282:18282"
+
+  # ---------------- concurrent client containers --------------------------
+  client-w1:
+    <<: *client
+    container_name: inv-client-w1
+    depends_on: [fault-proxy]
+    command:
+      - /runs/markers/load-started
+      - /opt/venv/bin/python
+      - -m
+      - invmig.workload
+      - stream
+      - --name
+      - w1
+      - --base-url
+      - http://fault-proxy:18281
+      - --shop
+      - shop-move
+      - --prefix
+      - W1
+      - --locations
+      - L1
+      - L2
+      - --ledger
+      - /runs/ledgers/w1.jsonl
+      - --seed
+      - "11"
+      - --interval
+      - "0.14"
+      - --max-seconds
+      - "1500"
+      - --stop-file
+      - /runs/stop/w1.stop
+
+  client-w2:
+    <<: *client
+    container_name: inv-client-w2
+    depends_on: [entry-2]
+    command:
+      - /runs/markers/load-started
+      - /opt/venv/bin/python
+      - -m
+      - invmig.workload
+      - stream
+      - --name
+      - w2
+      - --base-url
+      - http://entry-2:18182
+      - --shop
+      - shop-move
+      - --prefix
+      - W2
+      - --locations
+      - L1
+      - L2
+      - --ledger
+      - /runs/ledgers/w2.jsonl
+      - --seed
+      - "22"
+      - --interval
+      - "0.16"
+      - --max-seconds
+      - "1500"
+      - --stop-file
+      - /runs/stop/w2.stop
+
+  client-q:
+    <<: *client
+    container_name: inv-client-q
+    depends_on: [entry-1, entry-2]
+    command:
+      - /runs/markers/load-started
+      - /opt/venv/bin/python
+      - -m
+      - invmig.workload
+      - query
+      - --name
+      - q
+      - --base-urls
+      - http://entry-1:18181
+      - http://entry-2:18182
+      - --shop
+      - shop-move
+      - --ledger
+      - /runs/ledgers/query.jsonl
+      - --seed
+      - "7"
+      - --interval
+      - "0.2"
+      - --max-seconds
+      - "1500"
+      - --stop-file
+      - /runs/stop/q.stop
+
+  client-oa:
+    <<: *client
+    container_name: inv-client-oa
+    depends_on: [entry-1]
+    command:
+      - /runs/markers/load-started
+      - /opt/venv/bin/python
+      - -m
+      - invmig.workload
+      - stream
+      - --name
+      - oa
+      - --base-url
+      - http://entry-1:18181
+      - --shop
+      - shop-a-other
+      - --prefix
+      - XFER
+      - --locations
+      - L1
+      - L2
+      - --ledger
+      - /runs/ledgers/oa.jsonl
+      - --seed
+      - "31"
+      - --interval
+      - "0.18"
+      - --max-seconds
+      - "1500"
+      - --stop-file
+      - /runs/stop/oa.stop
+
+  client-ob:
+    <<: *client
+    container_name: inv-client-ob
+    depends_on: [entry-2]
+    command:
+      - /runs/markers/load-started
+      - /opt/venv/bin/python
+      - -m
+      - invmig.workload
+      - stream
+      - --name
+      - ob
+      - --base-url
+      - http://entry-2:18182
+      - --shop
+      - shop-b-other
+      - --prefix
+      - XFER
+      - --locations
+      - L1
+      - L2
+      - --ledger
+      - /runs/ledgers/ob.jsonl
+      - --seed
+      - "41"
+      - --interval
+      - "0.18"
+      - --max-seconds
+      - "1500"
+      - --stop-file
+      - /runs/stop/ob.stop
+
+  client-special-lost:
+    <<: *client
+    container_name: inv-client-special-lost
+    depends_on: [fault-proxy]
+    command:
+      - /runs/markers/fire-special-lost
+      - /opt/venv/bin/python
+      - -m
+      - invmig.workload
+      - lost
+      - --name
+      - special-lost
+      - --proxy-url
+      - http://fault-proxy:18281
+      - --control-url
+      - http://fault-proxy:18282
+      - --shop
+      - shop-move
+      - --request-id
+      - SPECIAL-LOST-DOCKER
+      - --from-location
+      - L1
+      - --to-location
+      - L2
+      - --quantity
+      - "7"
+      - --ledger
+      - /runs/ledgers/special-lost.jsonl
+
+  client-special-retry:
+    <<: *client
+    container_name: inv-client-special-retry
+    depends_on: [entry-2]
+    command:
+      - /runs/markers/fire-special-retry
+      - /opt/venv/bin/python
+      - -m
+      - invmig.workload
+      - retry
+      - --name
+      - special-retry
+      - --base-url
+      - http://entry-2:18182
+      - --shop
+      - shop-move
+      - --request-id
+      - SPECIAL-LOST-DOCKER
+      - --from-location
+      - L1
+      - --to-location
+      - L2
+      - --quantity
+      - "7"
+      - --attempt
+      - "2"
+      - --ledger
+      - /runs/ledgers/special-retry.jsonl
+
+  # ---------------- scenario orchestrator ---------------------------------
+  runner:
+    <<: *image
+    container_name: inv-runner
+    networks: [invnet]
+    restart: "no"
+    entrypoint: ["/opt/venv/bin/python", "/opt/inventory_migration/docker/docker_scenario.py"]
+    depends_on:
+      - entry-1
+      - entry-2
+      - fault-proxy
+    volumes:
+      - inv-runs:/runs
+      - inv-state:/var/lib/invm/state
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../evidence:/opt/inventory_migration/evidence

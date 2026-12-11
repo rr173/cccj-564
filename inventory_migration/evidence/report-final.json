@@ -1,0 +1,1872 @@
+{
+  "task": "inventory-shop-migration",
+  "run_id": "final",
+  "started_at": "1970-01-24T23:34:30",
+  "finished_at": "2026-12-11T07:31:35.718Z",
+  "duration_s": 310.2,
+  "result": "PASS",
+  "error": null,
+  "environment": {
+    "python": "3.11.2",
+    "postgres": "postgres (PostgreSQL) 16.16 (Debian 16.16-1.pgdg12+1)",
+    "etcd": "etcd Version: 3.4.23",
+    "patroni": "4.1.5",
+    "runtime_pylibs": "/home/node/inv-pylibs"
+  },
+  "topology": {
+    "entry_ports": {
+      "entry-1": 18181,
+      "entry-2": 18182
+    },
+    "fault_proxy": 18281,
+    "proxy_control": 18282,
+    "clusters": {
+      "cluster-a": {
+        "scope": "inv-a",
+        "etcd_port": 23791,
+        "nodes": [
+          {
+            "name": "a1",
+            "pg_port": 15431,
+            "api_port": 18011
+          },
+          {
+            "name": "a2",
+            "pg_port": 15432,
+            "api_port": 18012
+          }
+        ]
+      },
+      "cluster-b": {
+        "scope": "inv-b",
+        "etcd_port": 23792,
+        "nodes": [
+          {
+            "name": "b1",
+            "pg_port": 15441,
+            "api_port": 18021
+          },
+          {
+            "name": "b2",
+            "pg_port": 15442,
+            "api_port": 18022
+          }
+        ]
+      }
+    }
+  },
+  "checks_summary": {
+    "total": 72,
+    "passed": 72,
+    "failed": 0
+  },
+  "phases": [
+    {
+      "name": "boot",
+      "ok": true,
+      "at": "2026-12-11T07:26:25Z",
+      "detail": {}
+    },
+    {
+      "name": "entries",
+      "ok": true,
+      "at": "2026-12-11T07:29:55Z",
+      "detail": {}
+    },
+    {
+      "name": "ha-switchover",
+      "ok": true,
+      "at": "2026-12-11T07:29:56Z",
+      "detail": {}
+    },
+    {
+      "name": "load",
+      "ok": true,
+      "at": "2026-12-11T07:30:18Z",
+      "detail": {}
+    },
+    {
+      "name": "migration",
+      "ok": true,
+      "at": "2026-12-11T07:30:18Z",
+      "detail": {}
+    },
+    {
+      "name": "source-offline",
+      "ok": true,
+      "at": "2026-12-11T07:30:57Z",
+      "detail": {}
+    },
+    {
+      "name": "drain",
+      "ok": true,
+      "at": "2026-12-11T07:31:33Z",
+      "detail": {}
+    },
+    {
+      "name": "reconcile",
+      "ok": true,
+      "at": "2026-12-11T07:31:35Z",
+      "detail": {}
+    }
+  ],
+  "checks": [
+    {
+      "id": "boot.cluster-a.healthy",
+      "name": "cluster-a: Patroni primary+replica streaming",
+      "ok": true,
+      "detail": {
+        "primary": "a1",
+        "replica": "a2"
+      },
+      "at": "2026-12-11T07:28:09Z"
+    },
+    {
+      "id": "boot.cluster-b.healthy",
+      "name": "cluster-b: Patroni primary+replica streaming",
+      "ok": true,
+      "detail": {
+        "primary": "b1",
+        "replica": "b2"
+      },
+      "at": "2026-12-11T07:29:55Z"
+    },
+    {
+      "id": "seed.shop-move",
+      "name": "seed shop-move with locations + opening stock",
+      "ok": true,
+      "detail": [
+        {
+          "location": "L1",
+          "opening_qty": 2000000,
+          "qty": 2000000
+        },
+        {
+          "location": "L2",
+          "opening_qty": 2000000,
+          "qty": 2000000
+        }
+      ],
+      "at": "2026-12-11T07:29:55Z"
+    },
+    {
+      "id": "seed.shop-a-other",
+      "name": "seed shop-a-other with locations + opening stock",
+      "ok": true,
+      "detail": [
+        {
+          "location": "L1",
+          "opening_qty": 500000,
+          "qty": 500000
+        },
+        {
+          "location": "L2",
+          "opening_qty": 500000,
+          "qty": 500000
+        }
+      ],
+      "at": "2026-12-11T07:29:55Z"
+    },
+    {
+      "id": "seed.shop-b-other",
+      "name": "seed shop-b-other with locations + opening stock",
+      "ok": true,
+      "detail": [
+        {
+          "location": "L1",
+          "opening_qty": 500000,
+          "qty": 500000
+        },
+        {
+          "location": "L2",
+          "opening_qty": 500000,
+          "qty": 500000
+        }
+      ],
+      "at": "2026-12-11T07:29:55Z"
+    },
+    {
+      "id": "entry.entry-1.health",
+      "name": "entry-1: HTTP entry online",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "instance_id": "entry-1",
+        "epoch": 1,
+        "uptime_s": 0.3,
+        "state_dir": "/home/node/inv-runs/final/state"
+      },
+      "at": "2026-12-11T07:29:55Z"
+    },
+    {
+      "id": "entry.entry-1.registry",
+      "name": "entry-1: loaded both cluster DSNs from state dir",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "cluster_ids": [
+          "cluster-a",
+          "cluster-b"
+        ],
+        "state_dir": "/home/node/inv-runs/final/state"
+      },
+      "at": "2026-12-11T07:29:55Z"
+    },
+    {
+      "id": "entry.entry-2.health",
+      "name": "entry-2: HTTP entry online",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "instance_id": "entry-2",
+        "epoch": 1,
+        "uptime_s": 0.3,
+        "state_dir": "/home/node/inv-runs/final/state"
+      },
+      "at": "2026-12-11T07:29:56Z"
+    },
+    {
+      "id": "entry.entry-2.registry",
+      "name": "entry-2: loaded both cluster DSNs from state dir",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "cluster_ids": [
+          "cluster-a",
+          "cluster-b"
+        ],
+        "state_dir": "/home/node/inv-runs/final/state"
+      },
+      "at": "2026-12-11T07:29:56Z"
+    },
+    {
+      "id": "ha.a.switchover-http",
+      "name": "cluster-a planned switchover a1->a2 accepted",
+      "ok": true,
+      "detail": null,
+      "at": "2026-12-11T07:30:03Z"
+    },
+    {
+      "id": "ha.a.primary-is-a2",
+      "name": "cluster-a now serves primary on a2",
+      "ok": true,
+      "detail": {
+        "role": "primary",
+        "name": null,
+        "elapsed_s": 4.0
+      },
+      "at": "2026-12-11T07:30:05Z"
+    },
+    {
+      "id": "ha.b.switchover-http",
+      "name": "cluster-b planned switchover b1->b2 accepted",
+      "ok": true,
+      "detail": null,
+      "at": "2026-12-11T07:30:08Z"
+    },
+    {
+      "id": "ha.writer-zero-errors",
+      "name": "HA writer survives both Patroni switchovers with zero client errors",
+      "ok": true,
+      "detail": {
+        "records": 144,
+        "network_errors": 0,
+        "non200": 0,
+        "sample_error": null
+      },
+      "at": "2026-12-11T07:30:18Z"
+    },
+    {
+      "id": "ha.writer-routed-a",
+      "name": "HA writer transfers all served by cluster-a",
+      "ok": true,
+      "detail": {
+        "n": 144
+      },
+      "at": "2026-12-11T07:30:18Z"
+    },
+    {
+      "id": "routing.pre.entry-1",
+      "name": "before migration entry-1 serves shop-move from cluster-a",
+      "ok": true,
+      "detail": {
+        "effective": "cluster-a",
+        "epoch": 1
+      },
+      "at": "2026-12-11T07:30:28Z"
+    },
+    {
+      "id": "routing.pre.entry-2",
+      "name": "before migration entry-2 serves shop-move from cluster-a",
+      "ok": true,
+      "detail": {
+        "effective": "cluster-a",
+        "epoch": 1
+      },
+      "at": "2026-12-11T07:30:28Z"
+    },
+    {
+      "id": "migration.start-202",
+      "name": "migration start accepted (202)",
+      "ok": true,
+      "detail": {
+        "status": 202,
+        "resp": {
+          "ok": true,
+          "accepted": true,
+          "migration_id": "mig-20261211073028-0a010e67",
+          "state": "created",
+          "migration": {
+            "migration_id": "mig-20261211073028-0a010e67",
+            "shop_id": "shop-move",
+            "source_cluster_id": null,
+            "target_cluster_id": "cluster-b",
+            "state": "created",
+            "auto_cut": false,
+            "created_at": "2026-12-11T07:30:28Z",
+            "updated_at": "2026-12-11T07:30:28Z",
+            "events": [],
+            "progress": {
+              "baseline_locations": 0,
+              "copied_transfers": 0,
+              "newly_applied": 0,
+              "watermark_seq": 0,
+              "source_max_seq": 0,
+              "barrier_seq": null
+            },
+            "verification": null,
+            "routing_epoch": null,
+            "error": null
+          }
+        }
+      },
+      "at": "2026-12-11T07:30:28Z"
+    },
+    {
+      "id": "migration.progress-from-entry2",
+      "name": "migration progress readable from entry-2",
+      "ok": true,
+      "detail": {
+        "state": "ready"
+      },
+      "at": "2026-12-11T07:30:32Z"
+    },
+    {
+      "id": "migration.reached-ready",
+      "name": "migration reached catch-up-ready gate",
+      "ok": true,
+      "detail": {
+        "state": "ready",
+        "progress": {
+          "baseline_locations": 2,
+          "copied_transfers": 304,
+          "newly_applied": 304,
+          "watermark_seq": 304,
+          "source_max_seq": 304,
+          "barrier_seq": null
+        }
+      },
+      "at": "2026-12-11T07:30:32Z"
+    },
+    {
+      "id": "special.response-lost",
+      "name": "special transfer response lost behind proxy (server still commits)",
+      "ok": true,
+      "detail": {
+        "client": "special-lost",
+        "kind": "transfer",
+        "shop_id": "shop-move",
+        "request_id": "SPECIAL-LOST-final",
+        "from_location": "L1",
+        "to_location": "L2",
+        "quantity": 7,
+        "attempt": 1,
+        "url": "http://127.0.0.1:18281",
+        "injected": "response_loss",
+        "http_status": null,
+        "latency_ms": 17.38,
+        "outcome": "response_lost",
+        "error": "RemoteDisconnected: Remote end closed connection without response",
+        "ts": "2026-12-11T07:30:32.437Z"
+      },
+      "at": "2026-12-11T07:30:32Z"
+    },
+    {
+      "id": "special.committed-on-source",
+      "name": "lost-response transfer is committed on cluster-a",
+      "ok": true,
+      "detail": {
+        "seq": 307,
+        "result": {
+          "seq": 307,
+          "reason": null,
+          "status": "committed",
+          "shop_id": "shop-move",
+          "balances": [
+            {
+              "qty": 1999696,
+              "location": "L1",
+              "opening_qty": 2000000
+            },
+            {
+              "qty": 2000304,
+              "location": "L2",
+              "opening_qty": 2000000
+            }
+          ],
+          "transfer": {
+            "quantity": 7,
+            "to_location": "L2",
+            "from_location": "L1"
+          },
+          "request_id": "SPECIAL-LOST-final",
+          "committed_at": "2026-12-11T07:30:32.434+00:00"
+        }
+      },
+      "at": "2026-12-11T07:30:32Z"
+    },
+    {
+      "id": "migration.cut-accepted",
+      "name": "cut gate released (202)",
+      "ok": true,
+      "detail": {
+        "status": 202
+      },
+      "at": "2026-12-11T07:30:34Z"
+    },
+    {
+      "id": "migration.completed",
+      "name": "migration reaches completed",
+      "ok": true,
+      "detail": {
+        "state": "completed",
+        "error": null,
+        "verification": {
+          "source": {
+            "prefix_count": 334,
+            "prefix_max_seq": 334,
+            "checksum": "af894999b630c768b6d25d6b106d7dcc",
+            "prefix_balances": [
+              {
+                "location": "L1",
+                "qty": 1999735
+              },
+              {
+                "location": "L2",
+                "qty": 2000265
+              }
+            ],
+            "current_balances": [
+              {
+                "location": "L1",
+                "qty": 1999735
+              },
+              {
+                "location": "L2",
+                "qty": 2000265
+              }
+            ]
+          },
+          "target": {
+            "prefix_count": 334,
+            "prefix_max_seq": 334,
+            "checksum": "af894999b630c768b6d25d6b106d7dcc",
+            "prefix_balances": [
+              {
+                "location": "L1",
+                "qty": 1999735
+              },
+              {
+                "location": "L2",
+                "qty": 2000265
+              }
+            ],
+            "current_balances": [
+              {
+                "location": "L1",
+                "qty": 1999735
+              },
+              {
+                "location": "L2",
+                "qty": 2000265
+              }
+            ]
+          },
+          "balance_match": true,
+          "checksum_match": true,
+          "source_self_consistent": true,
+          "match": true
+        }
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "migration.checksums",
+      "name": "source<=barrier and target prefix match (count/checksum/balances)",
+      "ok": true,
+      "detail": {
+        "source": {
+          "prefix_count": 334,
+          "prefix_max_seq": 334,
+          "checksum": "af894999b630c768b6d25d6b106d7dcc",
+          "prefix_balances": [
+            {
+              "location": "L1",
+              "qty": 1999735
+            },
+            {
+              "location": "L2",
+              "qty": 2000265
+            }
+          ],
+          "current_balances": [
+            {
+              "location": "L1",
+              "qty": 1999735
+            },
+            {
+              "location": "L2",
+              "qty": 2000265
+            }
+          ]
+        },
+        "target": {
+          "prefix_count": 334,
+          "prefix_max_seq": 334,
+          "checksum": "af894999b630c768b6d25d6b106d7dcc",
+          "prefix_balances": [
+            {
+              "location": "L1",
+              "qty": 1999735
+            },
+            {
+              "location": "L2",
+              "qty": 2000265
+            }
+          ],
+          "current_balances": [
+            {
+              "location": "L1",
+              "qty": 1999735
+            },
+            {
+              "location": "L2",
+              "qty": 2000265
+            }
+          ]
+        },
+        "balance_match": true,
+        "checksum_match": true,
+        "source_self_consistent": true,
+        "match": true
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "routing.pregen.entry-1",
+      "name": "before reload entry-1 still effectively routes to A (file already B)",
+      "ok": true,
+      "detail": {
+        "effective": "cluster-a",
+        "file": {
+          "cluster_id": "cluster-b",
+          "phase": "target",
+          "migration_id": "mig-20261211073028-0a010e67",
+          "barrier_seq": 334,
+          "cut_at": "2026-12-11T07:30:34Z"
+        }
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "routing.pregen.entry-2",
+      "name": "before reload entry-2 still effectively routes to A (file already B)",
+      "ok": true,
+      "detail": {
+        "effective": "cluster-a",
+        "file": {
+          "cluster_id": "cluster-b",
+          "phase": "target",
+          "migration_id": "mig-20261211073028-0a010e67",
+          "barrier_seq": 334,
+          "cut_at": "2026-12-11T07:30:34Z"
+        }
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "special.retry-found-original",
+      "name": "post-switch retry via entry-2 returns the original result (same seq)",
+      "ok": true,
+      "detail": {
+        "retry": {
+          "outcome": "committed",
+          "seq": 307,
+          "idempotent_replay": true,
+          "serving_cluster": "cluster-b",
+          "rerouted_from": "cluster-a",
+          "http_status": 200,
+          "error": null
+        },
+        "source_seq": 307
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "special.retry-redirected-to-b",
+      "name": "stale entry-2 was fenced at A and served by cluster-b",
+      "ok": true,
+      "detail": {
+        "serving": "cluster-b",
+        "rerouted_from": "cluster-a"
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "special.read-pre-reload.entry-1",
+      "name": "special result readable via entry-1 and identical to source",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "stored_seq": 307
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "special.read-pre-reload.entry-2",
+      "name": "special result readable via entry-2 and identical to source",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "stored_seq": 307
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "reload.entry1-sighup",
+      "name": "entry-1 reloaded via SIGHUP and now routes to cluster-b with healthy listener",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "shop_id": "shop-move",
+        "instance_id": "entry-1",
+        "routing_epoch": 2,
+        "effective_cluster_id": "cluster-b",
+        "effective_route": {
+          "cluster_id": "cluster-b",
+          "phase": "target",
+          "migration_id": "mig-20261211073028-0a010e67",
+          "barrier_seq": 334,
+          "cut_at": "2026-12-11T07:30:34Z"
+        },
+        "file_route": {
+          "cluster_id": "cluster-b",
+          "phase": "target",
+          "migration_id": "mig-20261211073028-0a010e67",
+          "barrier_seq": 334,
+          "cut_at": "2026-12-11T07:30:34Z"
+        },
+        "migration_state": "completed",
+        "migration_id": "mig-20261211073028-0a010e67",
+        "migration": {
+          "migration_id": "mig-20261211073028-0a010e67",
+          "shop_id": "shop-move",
+          "source_cluster_id": "cluster-a",
+          "target_cluster_id": "cluster-b",
+          "state": "completed",
+          "auto_cut": false,
+          "created_at": "2026-12-11T07:30:28Z",
+          "updated_at": "2026-12-11T07:30:34Z",
+          "events": [
+            {
+              "ts": "2026-12-11T07:30:28Z",
+              "phase": "preflight",
+              "msg": "migration mig-20261211073028-0a010e67: cluster-a -> cluster-b for shop shop-move"
+            },
+            {
+              "ts": "2026-12-11T07:30:28Z",
+              "phase": "syncing",
+              "msg": "target master data ready (2 locations, source seq 265)"
+            },
+            {
+              "ts": "2026-12-11T07:30:32Z",
+              "phase": "ready",
+              "msg": "initial catch-up converged at seq 304; auto_cut=False"
+            },
+            {
+              "ts": "2026-12-11T07:30:34Z",
+              "phase": "cutting",
+              "msg": "acquiring source fence at shop route lock"
+            },
+            {
+              "ts": "2026-12-11T07:30:34Z",
+              "phase": "verifying",
+              "msg": "comparing source<=barrier (334) with target"
+            },
+            {
+              "ts": "2026-12-11T07:30:34Z",
+              "phase": "completed",
+              "msg": "shop shop-move now routed to cluster-b (epoch 2, barrier seq 334)"
+            }
+          ],
+          "progress": {
+            "baseline_locations": 2,
+            "copied_transfers": 334,
+            "newly_applied": 334,
+            "watermark_seq": 334,
+            "source_max_seq": 334,
+            "barrier_seq": 334
+          },
+          "verification": {
+            "source": {
+              "prefix_count": 334,
+              "prefix_max_seq": 334,
+              "checksum": "af894999b630c768b6d25d6b106d7dcc",
+              "prefix_balances": [
+                {
+                  "location": "L1",
+                  "qty": 1999735
+                },
+                {
+                  "location": "L2",
+                  "qty": 2000265
+                }
+              ],
+              "current_balances": [
+                {
+                  "location": "L1",
+                  "qty": 1999735
+                },
+                {
+                  "location": "L2",
+                  "qty": 2000265
+                }
+              ]
+            },
+            "target": {
+              "prefix_count": 334,
+              "prefix_max_seq": 334,
+              "checksum": "af894999b630c768b6d25d6b106d7dcc",
+              "prefix_balances": [
+                {
+                  "location": "L1",
+                  "qty": 1999735
+                },
+                {
+                  "location": "L2",
+                  "qty": 2000265
+                }
+              ],
+              "current_balances": [
+                {
+                  "location": "L1",
+                  "qty": 1999735
+                },
+                {
+                  "location": "L2",
+                  "qty": 2000265
+                }
+              ]
+            },
+            "balance_match": true,
+            "checksum_match": true,
+            "source_self_consistent": true,
+            "match": true
+          },
+          "routing_epoch": 2,
+          "error": null,
+          "result": {
+            "shop_id": "shop-move",
+            "source_cluster_id": "cluster-a",
+            "target_cluster_id": "cluster-b",
+            "barrier_seq": 334,
+            "routing_epoch": 2,
+            "copied_transfers": 334,
+            "newly_applied": 334,
+            "verification": {
+              "barrier_seq": 334,
+              "source_prefix_count": 334,
+              "target_prefix_count": 334,
+              "checksum_match": true,
+              "balance_match": true
+            }
+          }
+        }
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "reload.entry1-writes-b",
+      "name": "new transfers via reloaded entry-1 are committed on B",
+      "ok": true,
+      "detail": [
+        {
+          "id": "CHK-E1-001",
+          "seq": 345,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "CHK-E1-002",
+          "seq": 346,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "CHK-E1-003",
+          "seq": 348,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "CHK-E1-004",
+          "seq": 350,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "CHK-E1-005",
+          "seq": 351,
+          "serving": "cluster-b"
+        }
+      ],
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "reload.entry2-http",
+      "name": "entry-2 reload endpoint returns epoch",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "resp": {
+          "ok": true,
+          "reloaded": true,
+          "instance_id": "entry-2",
+          "epoch": 2,
+          "routes": {
+            "shop-move": {
+              "cluster_id": "cluster-b",
+              "phase": "target",
+              "migration_id": "mig-20261211073028-0a010e67",
+              "barrier_seq": 334,
+              "cut_at": "2026-12-11T07:30:34Z"
+            },
+            "shop-a-other": {
+              "cluster_id": "cluster-a",
+              "phase": "active"
+            },
+            "shop-b-other": {
+              "cluster_id": "cluster-b",
+              "phase": "active"
+            }
+          }
+        }
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "reload.entry2-effective-b",
+      "name": "entry-2 now routes shop-move to cluster-b",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "shop_id": "shop-move",
+        "instance_id": "entry-2",
+        "routing_epoch": 2,
+        "effective_cluster_id": "cluster-b",
+        "effective_route": {
+          "cluster_id": "cluster-b",
+          "phase": "target",
+          "migration_id": "mig-20261211073028-0a010e67",
+          "barrier_seq": 334,
+          "cut_at": "2026-12-11T07:30:34Z"
+        },
+        "file_route": {
+          "cluster_id": "cluster-b",
+          "phase": "target",
+          "migration_id": "mig-20261211073028-0a010e67",
+          "barrier_seq": 334,
+          "cut_at": "2026-12-11T07:30:34Z"
+        },
+        "migration_state": "completed",
+        "migration_id": "mig-20261211073028-0a010e67",
+        "migration": {
+          "migration_id": "mig-20261211073028-0a010e67",
+          "shop_id": "shop-move",
+          "source_cluster_id": "cluster-a",
+          "target_cluster_id": "cluster-b",
+          "state": "completed",
+          "auto_cut": false,
+          "created_at": "2026-12-11T07:30:28Z",
+          "updated_at": "2026-12-11T07:30:34Z",
+          "events": [
+            {
+              "ts": "2026-12-11T07:30:28Z",
+              "phase": "preflight",
+              "msg": "migration mig-20261211073028-0a010e67: cluster-a -> cluster-b for shop shop-move"
+            },
+            {
+              "ts": "2026-12-11T07:30:28Z",
+              "phase": "syncing",
+              "msg": "target master data ready (2 locations, source seq 265)"
+            },
+            {
+              "ts": "2026-12-11T07:30:32Z",
+              "phase": "ready",
+              "msg": "initial catch-up converged at seq 304; auto_cut=False"
+            },
+            {
+              "ts": "2026-12-11T07:30:34Z",
+              "phase": "cutting",
+              "msg": "acquiring source fence at shop route lock"
+            },
+            {
+              "ts": "2026-12-11T07:30:34Z",
+              "phase": "verifying",
+              "msg": "comparing source<=barrier (334) with target"
+            },
+            {
+              "ts": "2026-12-11T07:30:34Z",
+              "phase": "completed",
+              "msg": "shop shop-move now routed to cluster-b (epoch 2, barrier seq 334)"
+            }
+          ],
+          "progress": {
+            "baseline_locations": 2,
+            "copied_transfers": 334,
+            "newly_applied": 334,
+            "watermark_seq": 334,
+            "source_max_seq": 334,
+            "barrier_seq": 334
+          },
+          "verification": {
+            "source": {
+              "prefix_count": 334,
+              "prefix_max_seq": 334,
+              "checksum": "af894999b630c768b6d25d6b106d7dcc",
+              "prefix_balances": [
+                {
+                  "location": "L1",
+                  "qty": 1999735
+                },
+                {
+                  "location": "L2",
+                  "qty": 2000265
+                }
+              ],
+              "current_balances": [
+                {
+                  "location": "L1",
+                  "qty": 1999735
+                },
+                {
+                  "location": "L2",
+                  "qty": 2000265
+                }
+              ]
+            },
+            "target": {
+              "prefix_count": 334,
+              "prefix_max_seq": 334,
+              "checksum": "af894999b630c768b6d25d6b106d7dcc",
+              "prefix_balances": [
+                {
+                  "location": "L1",
+                  "qty": 1999735
+                },
+                {
+                  "location": "L2",
+                  "qty": 2000265
+                }
+              ],
+              "current_balances": [
+                {
+                  "location": "L1",
+                  "qty": 1999735
+                },
+                {
+                  "location": "L2",
+                  "qty": 2000265
+                }
+              ]
+            },
+            "balance_match": true,
+            "checksum_match": true,
+            "source_self_consistent": true,
+            "match": true
+          },
+          "routing_epoch": 2,
+          "error": null,
+          "result": {
+            "shop_id": "shop-move",
+            "source_cluster_id": "cluster-a",
+            "target_cluster_id": "cluster-b",
+            "barrier_seq": 334,
+            "routing_epoch": 2,
+            "copied_transfers": 334,
+            "newly_applied": 334,
+            "verification": {
+              "barrier_seq": 334,
+              "source_prefix_count": 334,
+              "target_prefix_count": 334,
+              "checksum_match": true,
+              "balance_match": true
+            }
+          }
+        }
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "reload.entry2-writes-b",
+      "name": "new transfers via reloaded entry-2 are committed on B",
+      "ok": true,
+      "detail": [
+        {
+          "id": "CHK-E2-001",
+          "seq": 354,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "CHK-E2-002",
+          "seq": 355,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "CHK-E2-003",
+          "seq": 357,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "CHK-E2-004",
+          "seq": 359,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "CHK-E2-005",
+          "seq": 360,
+          "serving": "cluster-b"
+        }
+      ],
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "special.read-post-reload.entry-1",
+      "name": "special read via entry-1 after reload equals original result (from target)",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "stored_seq": 307
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "special.read-post-reload.entry-2",
+      "name": "special read via entry-2 after reload equals original result (from target)",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "stored_seq": 307
+      },
+      "at": "2026-12-11T07:30:35Z"
+    },
+    {
+      "id": "oa.during-migration-zero-errors",
+      "name": "shop-a-other stream kept operating on A throughout migration with zero errors",
+      "ok": true,
+      "detail": {
+        "records": 199,
+        "errors": 0
+      },
+      "at": "2026-12-11T07:30:58Z"
+    },
+    {
+      "id": "source.cluster-a-offline",
+      "name": "cluster-a PostgreSQL/etcd ports are closed",
+      "ok": true,
+      "detail": null,
+      "at": "2026-12-11T07:31:02Z"
+    },
+    {
+      "id": "offline.offline-e1-ok",
+      "name": "post-offline transfers via offline-e1 succeed on B within 10s",
+      "ok": true,
+      "detail": [
+        {
+          "id": "OFF-E1-001",
+          "seq": 687,
+          "ms": 16.28,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E1-002",
+          "seq": 688,
+          "ms": 15.85,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E1-003",
+          "seq": 690,
+          "ms": 15.34,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E1-004",
+          "seq": 692,
+          "ms": 18.24,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E1-005",
+          "seq": 693,
+          "ms": 15.04,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E1-006",
+          "seq": 695,
+          "ms": 13.61,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E1-007",
+          "seq": 696,
+          "ms": 16.12,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E1-008",
+          "seq": 697,
+          "ms": 17.28,
+          "serving": "cluster-b"
+        }
+      ],
+      "at": "2026-12-11T07:31:03Z"
+    },
+    {
+      "id": "offline.offline-e2-ok",
+      "name": "post-offline transfers via offline-e2 succeed on B within 10s",
+      "ok": true,
+      "detail": [
+        {
+          "id": "OFF-E2-001",
+          "seq": 701,
+          "ms": 15.6,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E2-002",
+          "seq": 702,
+          "ms": 16.86,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E2-003",
+          "seq": 704,
+          "ms": 16.18,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E2-004",
+          "seq": 705,
+          "ms": 15.34,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E2-005",
+          "seq": 707,
+          "ms": 16.5,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E2-006",
+          "seq": 709,
+          "ms": 16.88,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E2-007",
+          "seq": 710,
+          "ms": 15.31,
+          "serving": "cluster-b"
+        },
+        {
+          "id": "OFF-E2-008",
+          "seq": 711,
+          "ms": 16.24,
+          "serving": "cluster-b"
+        }
+      ],
+      "at": "2026-12-11T07:31:03Z"
+    },
+    {
+      "id": "offline.old-id-retry",
+      "name": "old request ids retried while A offline return the original result (idempotent, B only)",
+      "ok": true,
+      "detail": [
+        {
+          "id": "W1-000001",
+          "seq": 146,
+          "replay": true
+        },
+        {
+          "id": "W1-000002",
+          "seq": 148,
+          "replay": true
+        },
+        {
+          "id": "W1-000003",
+          "seq": 149,
+          "replay": true
+        },
+        {
+          "id": "W1-000004",
+          "seq": 151,
+          "replay": true
+        },
+        {
+          "id": "W1-000006",
+          "seq": 155,
+          "replay": true
+        },
+        {
+          "id": "W1-000009",
+          "seq": 160,
+          "replay": true
+        },
+        {
+          "id": "W1-000010",
+          "seq": 163,
+          "replay": true
+        },
+        {
+          "id": "W1-000011",
+          "seq": 164,
+          "replay": true
+        }
+      ],
+      "at": "2026-12-11T07:31:04Z"
+    },
+    {
+      "id": "offline.inventory.entry-1",
+      "name": "inventory query via entry-1 works with A offline",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "serving": "cluster-b",
+        "locations": [
+          {
+            "location": "L1",
+            "opening_qty": 2000000,
+            "qty": 1999967
+          },
+          {
+            "location": "L2",
+            "opening_qty": 2000000,
+            "qty": 2000033
+          }
+        ]
+      },
+      "at": "2026-12-11T07:31:04Z"
+    },
+    {
+      "id": "offline.inventory.entry-2",
+      "name": "inventory query via entry-2 works with A offline",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "serving": "cluster-b",
+        "locations": [
+          {
+            "location": "L1",
+            "opening_qty": 2000000,
+            "qty": 1999967
+          },
+          {
+            "location": "L2",
+            "opening_qty": 2000000,
+            "qty": 2000033
+          }
+        ]
+      },
+      "at": "2026-12-11T07:31:04Z"
+    },
+    {
+      "id": "restore.cluster-a-back",
+      "name": "cluster-a restored after temporary offline",
+      "ok": true,
+      "detail": null,
+      "at": "2026-12-11T07:31:19Z"
+    },
+    {
+      "id": "restore.oa-resumes",
+      "name": "shop-a-other resumes transfers on restored cluster-a",
+      "ok": true,
+      "detail": {
+        "records": 86,
+        "errors": []
+      },
+      "at": "2026-12-11T07:31:33Z"
+    },
+    {
+      "id": "restore.m-still-b",
+      "name": "shop-move remains routed to cluster-b after A restore",
+      "ok": true,
+      "detail": {
+        "effective": "cluster-b"
+      },
+      "at": "2026-12-11T07:31:33Z"
+    },
+    {
+      "id": "M/B.id-set",
+      "name": "M/B: every client request has exactly one DB transfer",
+      "ok": true,
+      "detail": {
+        "ledger_only": [],
+        "db_only": [],
+        "ledger_count": 1079,
+        "db_count": 1079
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "M/B.seq-contiguous",
+      "name": "M/B: per-shop seq is gap-free 1..N",
+      "ok": true,
+      "detail": {
+        "first": [
+          1,
+          2,
+          3
+        ],
+        "last": [
+          1077,
+          1078,
+          1079
+        ],
+        "n": 1079
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "M/B.results-match",
+      "name": "M/B: stored first results match client outcomes",
+      "ok": true,
+      "detail": {
+        "mismatches": [],
+        "checked": 1079
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "M/B.stock-conservation",
+      "name": "M/B: balances equal opening + all committed legs",
+      "ok": true,
+      "detail": {
+        "mismatches": [],
+        "final_stock": [
+          {
+            "location": "L1",
+            "opening_qty": 2000000,
+            "qty": 1999527
+          },
+          {
+            "location": "L2",
+            "opening_qty": 2000000,
+            "qty": 2000473
+          }
+        ]
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "M/B.query-history",
+      "name": "M/B: every poll matches the history snapshot at its seq",
+      "ok": true,
+      "detail": {
+        "checked_polls": 359,
+        "bad": [],
+        "total_query_records": 359
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "M/B.no-unexpected-network-errors",
+      "name": "M/B: no unexpected client network errors",
+      "ok": true,
+      "detail": {
+        "errors": []
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "M-prefix.verbatim",
+      "name": "source seq 1..334 copied verbatim to target",
+      "ok": true,
+      "detail": {
+        "source_rows": 334,
+        "barrier": 334,
+        "mismatches": []
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "M-prefix.source-frozen",
+      "name": "source shop seq stays at barrier 334 after cut",
+      "ok": true,
+      "detail": {
+        "source_last_seq": 334,
+        "barrier": 334
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OA/A.id-set",
+      "name": "OA/A: every client request has exactly one DB transfer",
+      "ok": true,
+      "detail": {
+        "ledger_only": [],
+        "db_only": [],
+        "ledger_count": 285,
+        "db_count": 285
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OA/A.seq-contiguous",
+      "name": "OA/A: per-shop seq is gap-free 1..N",
+      "ok": true,
+      "detail": {
+        "first": [
+          1,
+          2,
+          3
+        ],
+        "last": [
+          283,
+          284,
+          285
+        ],
+        "n": 285
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OA/A.results-match",
+      "name": "OA/A: stored first results match client outcomes",
+      "ok": true,
+      "detail": {
+        "mismatches": [],
+        "checked": 285
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OA/A.stock-conservation",
+      "name": "OA/A: balances equal opening + all committed legs",
+      "ok": true,
+      "detail": {
+        "mismatches": [],
+        "final_stock": [
+          {
+            "location": "L1",
+            "opening_qty": 500000,
+            "qty": 500160
+          },
+          {
+            "location": "L2",
+            "opening_qty": 500000,
+            "qty": 499840
+          }
+        ]
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OA/A.query-history",
+      "name": "OA/A: every poll matches the history snapshot at its seq",
+      "ok": true,
+      "detail": {
+        "checked_polls": 0,
+        "bad": [],
+        "total_query_records": 0
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OA/A.no-unexpected-network-errors",
+      "name": "OA/A: no unexpected client network errors",
+      "ok": true,
+      "detail": {
+        "errors": []
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OB/B.id-set",
+      "name": "OB/B: every client request has exactly one DB transfer",
+      "ok": true,
+      "detail": {
+        "ledger_only": [],
+        "db_only": [],
+        "ledger_count": 387,
+        "db_count": 387
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OB/B.seq-contiguous",
+      "name": "OB/B: per-shop seq is gap-free 1..N",
+      "ok": true,
+      "detail": {
+        "first": [
+          1,
+          2,
+          3
+        ],
+        "last": [
+          385,
+          386,
+          387
+        ],
+        "n": 387
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OB/B.results-match",
+      "name": "OB/B: stored first results match client outcomes",
+      "ok": true,
+      "detail": {
+        "mismatches": [],
+        "checked": 387
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OB/B.stock-conservation",
+      "name": "OB/B: balances equal opening + all committed legs",
+      "ok": true,
+      "detail": {
+        "mismatches": [],
+        "final_stock": [
+          {
+            "location": "L1",
+            "opening_qty": 500000,
+            "qty": 500086
+          },
+          {
+            "location": "L2",
+            "opening_qty": 500000,
+            "qty": 499914
+          }
+        ]
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OB/B.query-history",
+      "name": "OB/B: every poll matches the history snapshot at its seq",
+      "ok": true,
+      "detail": {
+        "checked_polls": 0,
+        "bad": [],
+        "total_query_records": 0
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "OB/B.no-unexpected-network-errors",
+      "name": "OB/B: no unexpected client network errors",
+      "ok": true,
+      "detail": {
+        "errors": []
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "identity.same-request-number-different-shops",
+      "name": "XFER-000001 processed independently in shop-a-other (A) and shop-b-other (B)",
+      "ok": true,
+      "detail": {
+        "oa_seq": 1,
+        "ob_seq": 1
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "identity.co-located-shops-isolated",
+      "name": "shop-move and shop-b-other coexist in cluster-b with same L1/L2 codes and independent stock rows",
+      "ok": true,
+      "detail": {
+        "stock_counts": {
+          "shop-b-other": 2,
+          "shop-move": 2
+        },
+        "move_L1": 1999527,
+        "other_b_L1": 500086,
+        "move": [
+          {
+            "location": "L1",
+            "opening_qty": 2000000,
+            "qty": 1999527
+          },
+          {
+            "location": "L2",
+            "opening_qty": 2000000,
+            "qty": 2000473
+          }
+        ],
+        "other-b": [
+          {
+            "location": "L1",
+            "opening_qty": 500000,
+            "qty": 500086
+          },
+          {
+            "location": "L2",
+            "opening_qty": 500000,
+            "qty": 499914
+          }
+        ]
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "special.target-exactly-once",
+      "name": "special transfer appears exactly once in target with exactly two stock legs",
+      "ok": true,
+      "detail": {
+        "rows": 1,
+        "movements": [
+          [
+            "L1",
+            -7
+          ],
+          [
+            "L2",
+            7
+          ]
+        ]
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "latency.10s-budget",
+      "name": "all measured client requests returned within the 10s timeout",
+      "ok": true,
+      "detail": {
+        "slow": []
+      },
+      "at": "2026-12-11T07:31:35Z"
+    },
+    {
+      "id": "routing.timeline-sequential",
+      "name": "sampler observed A initially then B on each entry, with entry-1 switching before entry-2",
+      "ok": true,
+      "detail": {
+        "first_b_e1": "2026-12-11T07:30:35.354Z",
+        "first_b_e2": "2026-12-11T07:30:35.859Z",
+        "a_samples_e1": 77,
+        "event_count": 394
+      },
+      "at": "2026-12-11T07:31:35Z"
+    }
+  ],
+  "migration": {
+    "migration_id": "mig-20261211073028-0a010e67",
+    "shop_id": "shop-move",
+    "source_cluster_id": "cluster-a",
+    "target_cluster_id": "cluster-b",
+    "state": "completed",
+    "auto_cut": false,
+    "created_at": "2026-12-11T07:30:28Z",
+    "updated_at": "2026-12-11T07:30:34Z",
+    "events": [
+      {
+        "ts": "2026-12-11T07:30:28Z",
+        "phase": "preflight",
+        "msg": "migration mig-20261211073028-0a010e67: cluster-a -> cluster-b for shop shop-move"
+      },
+      {
+        "ts": "2026-12-11T07:30:28Z",
+        "phase": "syncing",
+        "msg": "target master data ready (2 locations, source seq 265)"
+      },
+      {
+        "ts": "2026-12-11T07:30:32Z",
+        "phase": "ready",
+        "msg": "initial catch-up converged at seq 304; auto_cut=False"
+      },
+      {
+        "ts": "2026-12-11T07:30:34Z",
+        "phase": "cutting",
+        "msg": "acquiring source fence at shop route lock"
+      },
+      {
+        "ts": "2026-12-11T07:30:34Z",
+        "phase": "verifying",
+        "msg": "comparing source<=barrier (334) with target"
+      },
+      {
+        "ts": "2026-12-11T07:30:34Z",
+        "phase": "completed",
+        "msg": "shop shop-move now routed to cluster-b (epoch 2, barrier seq 334)"
+      }
+    ],
+    "progress": {
+      "baseline_locations": 2,
+      "copied_transfers": 334,
+      "newly_applied": 334,
+      "watermark_seq": 334,
+      "source_max_seq": 334,
+      "barrier_seq": 334
+    },
+    "verification": {
+      "source": {
+        "prefix_count": 334,
+        "prefix_max_seq": 334,
+        "checksum": "af894999b630c768b6d25d6b106d7dcc",
+        "prefix_balances": [
+          {
+            "location": "L1",
+            "qty": 1999735
+          },
+          {
+            "location": "L2",
+            "qty": 2000265
+          }
+        ],
+        "current_balances": [
+          {
+            "location": "L1",
+            "qty": 1999735
+          },
+          {
+            "location": "L2",
+            "qty": 2000265
+          }
+        ]
+      },
+      "target": {
+        "prefix_count": 334,
+        "prefix_max_seq": 334,
+        "checksum": "af894999b630c768b6d25d6b106d7dcc",
+        "prefix_balances": [
+          {
+            "location": "L1",
+            "qty": 1999735
+          },
+          {
+            "location": "L2",
+            "qty": 2000265
+          }
+        ],
+        "current_balances": [
+          {
+            "location": "L1",
+            "qty": 1999735
+          },
+          {
+            "location": "L2",
+            "qty": 2000265
+          }
+        ]
+      },
+      "balance_match": true,
+      "checksum_match": true,
+      "source_self_consistent": true,
+      "match": true
+    },
+    "routing_epoch": 2,
+    "error": null,
+    "result": {
+      "shop_id": "shop-move",
+      "source_cluster_id": "cluster-a",
+      "target_cluster_id": "cluster-b",
+      "barrier_seq": 334,
+      "routing_epoch": 2,
+      "copied_transfers": 334,
+      "newly_applied": 334,
+      "verification": {
+        "barrier_seq": 334,
+        "source_prefix_count": 334,
+        "target_prefix_count": 334,
+        "checksum_match": true,
+        "balance_match": true
+      }
+    }
+  },
+  "reconciliation": {
+    "shop-move": {
+      "shop_id": "shop-move",
+      "total": 1079,
+      "committed": 970,
+      "rejected": 109,
+      "seq_last": 1079,
+      "final_stock": [
+        {
+          "location": "L1",
+          "opening_qty": 2000000,
+          "qty": 1999527
+        },
+        {
+          "location": "L2",
+          "opening_qty": 2000000,
+          "qty": 2000473
+        }
+      ],
+      "ledger_requests": 1079,
+      "query_polls": 359
+    },
+    "shop-a-other": {
+      "shop_id": "shop-a-other",
+      "total": 285,
+      "committed": 264,
+      "rejected": 21,
+      "seq_last": 285,
+      "final_stock": [
+        {
+          "location": "L1",
+          "opening_qty": 500000,
+          "qty": 500160
+        },
+        {
+          "location": "L2",
+          "opening_qty": 500000,
+          "qty": 499840
+        }
+      ],
+      "ledger_requests": 285,
+      "query_polls": 0
+    },
+    "shop-b-other": {
+      "shop_id": "shop-b-other",
+      "total": 387,
+      "committed": 348,
+      "rejected": 39,
+      "seq_last": 387,
+      "final_stock": [
+        {
+          "location": "L1",
+          "opening_qty": 500000,
+          "qty": 500086
+        },
+        {
+          "location": "L2",
+          "opening_qty": 500000,
+          "qty": 499914
+        }
+      ],
+      "ledger_requests": 387,
+      "query_polls": 0
+    },
+    "migration_prefix": {
+      "source_prefix_rows": 334,
+      "mismatches": [],
+      "source_last_seq": 334
+    }
+  },
+  "artifacts": {
+    "run_dir": "/home/node/inv-runs/final",
+    "markers": "/home/node/inv-runs/final/markers.jsonl",
+    "routing_events": "/home/node/inv-runs/final/routing-events.jsonl",
+    "ledgers": "/home/node/inv-runs/final/ledgers"
+  }
+}
