@@ -1,0 +1,349 @@
+# Containerized order-change subscription handover E2E.
+#
+# Topology (every role is its own container on the `osubnet` bridge):
+#   DCS:             etcd-a, etcd-b
+#   Patroni PG16:    a-primary, a-replica (cluster osub-a)
+#                    b-primary, b-replica (cluster osub-b; same db/table/order ids)
+#   decode path:     decode-proxy-a in front of a-primary's PG port (chaos switch)
+#   subscription:    subscription-api (stable read entry + decode pumps/handover)
+#   clients:         order-writer-a, reader-online-a, reader-laggy-a (16 tx then
+#                    exit = early disconnect), reader-laggy-resume-a,
+#                    order-writer-b, reader-b
+#   orchestrator:    runner (one-shot; runs docker_scenario.py, writes report)
+#
+# Run via ./run_docker_e2e.sh (builds the image, starts everything, runs runner).
+name: order-sub-handover
+
+x-image: &image
+  image: order-sub-e2e:latest
+  build:
+    context: ../..
+    dockerfile: order_subscription/docker/Dockerfile.order-sub
+
+x-patroni-node: &patroni-node
+  <<: *image
+  user: postgres
+  networks: [osubnet]
+  restart: "no"
+  entrypoint: ["/opt/venv/bin/python", "/opt/order_subscription/docker/render_and_run.py"]
+
+x-client: &client
+  <<: *image
+  networks: [osubnet]
+  restart: "no"
+  entrypoint: ["/opt/order_subscription/docker/wait_client.sh"]
+  volumes:
+    - osub-runs:/runs
+
+networks:
+  osubnet:
+    driver: bridge
+
+volumes:
+  pg-a-primary-data:
+  pg-a-replica-data:
+  pg-b-primary-data:
+  pg-b-replica-data:
+  sub-data:
+  osub-runs:
+
+services:
+  # ---------------- DCS (etcd v2 API for Patroni's etcd DCS) -------------
+  etcd-a:
+    <<: *image
+    container_name: osub-etcd-a
+    networks: [osubnet]
+    restart: "no"
+    entrypoint: ["/usr/local/bin/etcd"]
+    command:
+      - --name=etcd-a
+      - --enable-v2=true
+      - --data-dir=/tmp/etcd-a
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-a:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-a:2380
+      - --initial-cluster=etcd-a=http://etcd-a:2380
+
+  etcd-b:
+    <<: *image
+    container_name: osub-etcd-b
+    networks: [osubnet]
+    restart: "no"
+    entrypoint: ["/usr/local/bin/etcd"]
+    command:
+      - --name=etcd-b
+      - --enable-v2=true
+      - --data-dir=/tmp/etcd-b
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-b:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-b:2380
+      - --initial-cluster=etcd-b=http://etcd-b:2380
+
+  # ---------------- cluster A: Patroni + PostgreSQL 16 ---------------------
+  a-primary:
+    <<: *patroni-node
+    container_name: osub-a-primary
+    depends_on: [etcd-a]
+    environment:
+      CLUSTER_SCOPE: osub-a
+      NODE_NAME: primary
+      ETCD_HOST: etcd-a:2379
+      PG_CONNECT_ADDRESS: a-primary:5432
+      REST_CONNECT_ADDRESS: a-primary:8008
+    volumes:
+      - pg-a-primary-data:/var/lib/postgresql/data
+
+  a-replica:
+    <<: *patroni-node
+    container_name: osub-a-replica
+    depends_on: [etcd-a]
+    environment:
+      CLUSTER_SCOPE: osub-a
+      NODE_NAME: replica
+      ETCD_HOST: etcd-a:2379
+      PG_CONNECT_ADDRESS: a-replica:5432
+      REST_CONNECT_ADDRESS: a-replica:8008
+    volumes:
+      - pg-a-replica-data:/var/lib/postgresql/data
+
+  # ---------------- cluster B: independent, same names/numbers ------------
+  b-primary:
+    <<: *patroni-node
+    container_name: osub-b-primary
+    depends_on: [etcd-b]
+    environment:
+      CLUSTER_SCOPE: osub-b
+      NODE_NAME: primary
+      ETCD_HOST: etcd-b:2379
+      PG_CONNECT_ADDRESS: b-primary:5432
+      REST_CONNECT_ADDRESS: b-primary:8008
+    volumes:
+      - pg-b-primary-data:/var/lib/postgresql/data
+
+  b-replica:
+    <<: *patroni-node
+    container_name: osub-b-replica
+    depends_on: [etcd-b]
+    environment:
+      CLUSTER_SCOPE: osub-b
+      NODE_NAME: replica
+      ETCD_HOST: etcd-b:2379
+      PG_CONNECT_ADDRESS: b-replica:5432
+      REST_CONNECT_ADDRESS: b-replica:8008
+    volumes:
+      - pg-b-replica-data:/var/lib/postgresql/data
+
+  # ---------- primary decode-path proxy (chaos: close after cutover) ------
+  decode-proxy-a:
+    <<: *image
+    container_name: osub-decode-proxy-a
+    networks: [osubnet]
+    restart: "no"
+    command:
+      - /opt/venv/bin/python
+      - /opt/order_subscription/osub/proxy.py
+      - --listen-host
+      - 0.0.0.0
+      - --listen-port
+      - "5432"
+      - --target-host
+      - a-primary
+      - --target-port
+      - "5432"
+      - --control-host
+      - 0.0.0.0
+      - --control-port
+      - "18201"
+      - --log
+      - /runs/proxy-events.jsonl
+    volumes:
+      - osub-runs:/runs
+    depends_on: [a-primary]
+
+  # ---------------- stable subscription read entry -----------------------
+  subscription-api:
+    <<: *image
+    container_name: osub-subscription-api
+    networks: [osubnet]
+    restart: "no"
+    command:
+      - /opt/venv/bin/python
+      - -m
+      - osub.server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "18080"
+      - --data-dir
+      - /data
+    ports:
+      - "18080:18080"
+    volumes:
+      - sub-data:/data
+    depends_on:
+      - a-primary
+      - a-replica
+      - b-primary
+      - b-replica
+
+  # ---------------- order writer A (independent container) ---------------
+  order-writer-a:
+    <<: *client
+    container_name: osub-order-writer-a
+    depends_on: [subscription-api]
+    command:
+      - /runs/markers/provisioned-a
+      - /opt/venv/bin/python
+      - /opt/order_subscription/osub/writer_client.py
+      - --dsn
+      - host=a-primary port=5432 user=postgres dbname=orders sslmode=disable connect_timeout=5
+      - --ledger
+      - /runs/ledgers/ledger-a.jsonl
+      - --cluster-id
+      - cluster-a
+      - --interval
+      - "0.06"
+      - --duration
+      - "900"
+      - --abort-every
+      - "11"
+      - --seed
+      - "424242"
+      - --stop-marker
+      - /runs/markers/stop-writer-a
+
+  # ---------------- online audit reader A --------------------------------
+  reader-online-a:
+    <<: *client
+    container_name: osub-reader-online-a
+    depends_on: [subscription-api]
+    command:
+      - /runs/markers/provisioned-a
+      - /opt/venv/bin/python
+      - /opt/order_subscription/osub/reader_client.py
+      - --api-base
+      - http://subscription-api:18080
+      - --sub-id-file
+      - /runs/cursors/online-a.subid
+      - --cursor-file
+      - /runs/cursors/online-a.cursor
+      - --ledger
+      - /runs/ledgers/reader-online-a.jsonl
+      - --name
+      - online-a
+      - --poll-interval
+      - "0.02"
+      - --duration
+      - "900"
+      - --stop-marker
+      - /runs/markers/stop-readers-a
+
+  # ---------------- early-disconnected laggy reader A (16 tx) ------------
+  reader-laggy-a:
+    <<: *client
+    container_name: osub-reader-laggy-a
+    depends_on: [subscription-api]
+    command:
+      - /runs/markers/provisioned-a
+      - /opt/venv/bin/python
+      - /opt/order_subscription/osub/reader_client.py
+      - --api-base
+      - http://subscription-api:18080
+      - --sub-id-file
+      - /runs/cursors/laggy-a.subid
+      - --cursor-file
+      - /runs/cursors/laggy-a.cursor
+      - --ledger
+      - /runs/ledgers/reader-laggy-pre-a.jsonl
+      - --name
+      - laggy-pre-a
+      - --poll-interval
+      - "0.02"
+      - --stop-after
+      - "16"
+
+  # ---------------- laggy reader resume after primary path closed --------
+  reader-laggy-resume-a:
+    <<: *client
+    container_name: osub-reader-laggy-resume-a
+    depends_on: [subscription-api]
+    command:
+      - /runs/markers/resume-a
+      - /opt/venv/bin/python
+      - /opt/order_subscription/osub/reader_client.py
+      - --api-base
+      - http://subscription-api:18080
+      - --sub-id-file
+      - /runs/cursors/laggy-a.subid
+      - --cursor-file
+      - /runs/cursors/laggy-a.cursor
+      - --ledger
+      - /runs/ledgers/reader-laggy-post-a.jsonl
+      - --name
+      - laggy-post-a
+      - --poll-interval
+      - "0.02"
+      - --duration
+      - "900"
+      - --stop-marker
+      - /runs/markers/stop-readers-a
+
+  # ---------------- cluster B writer + reader (cross-subscription) ---------
+  order-writer-b:
+    <<: *client
+    container_name: osub-order-writer-b
+    depends_on: [subscription-api]
+    command:
+      - /runs/markers/provisioned-b
+      - /opt/venv/bin/python
+      - /opt/order_subscription/osub/writer_client.py
+      - --dsn
+      - host=b-primary port=5432 user=postgres dbname=orders sslmode=disable connect_timeout=5
+      - --ledger
+      - /runs/ledgers/ledger-b.jsonl
+      - --cluster-id
+      - cluster-b
+      - --interval
+      - "0.05"
+      - --target-commits
+      - "24"
+      - --abort-every
+      - "13"
+      - --seed
+      - "777777"
+
+  reader-b:
+    <<: *client
+    container_name: osub-reader-b
+    depends_on: [subscription-api]
+    command:
+      - /runs/markers/provisioned-b
+      - /opt/venv/bin/python
+      - /opt/order_subscription/osub/reader_client.py
+      - --api-base
+      - http://subscription-api:18080
+      - --sub-id-file
+      - /runs/cursors/b.subid
+      - --cursor-file
+      - /runs/cursors/b.cursor
+      - --ledger
+      - /runs/ledgers/reader-b.jsonl
+      - --name
+      - reader-b
+      - --poll-interval
+      - "0.02"
+      - --stop-after
+      - "24"
+
+  # ---------------- scenario orchestrator (one-shot) ----------------------
+  runner:
+    <<: *image
+    container_name: osub-runner
+    networks: [osubnet]
+    restart: "no"
+    entrypoint: ["/opt/venv/bin/python", "/opt/order_subscription/docker/docker_scenario.py"]
+    volumes:
+      - osub-runs:/runs
+      - ../evidence:/opt/order_subscription/evidence

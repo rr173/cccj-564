@@ -1,0 +1,45 @@
+# Image for the order-change subscription container E2E:
+#   PostgreSQL 16 (official image) + etcd 3.5 (DCS) + Patroni 4.1 (this tree)
+#   + the order-subscription service / clients / container scenario runner.
+#
+# Build from the repository root (/workspace), as the compose file does:
+#   docker build -f order_subscription/docker/Dockerfile.order-sub \
+#     -t order-sub-e2e:latest .
+FROM postgres:16-bookworm
+
+ARG ETCD_VERSION=v3.5.21
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/opt/order_subscription:/opt/patroni-src:/opt/venv/lib/python3.11/site-packages \
+    PG_BIN_DIR=/usr/lib/postgresql/16/bin \
+    PGUSER=postgres
+
+USER root
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        python3 python3-venv python3-pip curl ca-certificates jq bash; \
+    ARCH="$(dpkg --print-architecture)"; \
+    curl -fsSL "https://github.com/etcd-io/etcd/releases/download/${ETCD_VERSION}/etcd-${ETCD_VERSION}-linux-${ARCH}.tar.gz" \
+        | tar xz -C /usr/local/bin --strip-components=1 --wildcards --no-anchored etcd etcdctl; \
+    etcd --version; \
+    python3 -m venv /opt/venv; \
+    /opt/venv/bin/pip install --no-cache-dir \
+        "psycopg2-binary>=2.9" "PyYAML>=6" "python-etcd>=0.4.3,<0.5" "urllib3<2" \
+        "click>=8" "prettytable>=0.7" "python-dateutil" "psutil>=2" \
+        "python-json-logger>=2" "ydiff>=1.2,<1.5,!=1.4.0,!=1.4.1" "cryptography"; \
+    rm -rf /var/lib/apt/lists/*
+
+# Patroni source (the working tree under test).
+COPY patroni.py patronictl.py setup.py requirements.txt /opt/patroni-src/
+COPY patroni /opt/patroni-src/patroni
+
+# Order subscription service, clients and Docker scenario.
+COPY order_subscription /opt/order_subscription
+
+RUN chmod +x /opt/order_subscription/docker/wait_client.sh \
+    && mkdir -p /var/lib/postgresql/data /runs/ledgers /runs/cursors /runs/markers \
+    && chown -R postgres:postgres /var/lib/postgresql /runs /opt/order_subscription /opt/patroni-src
+
+WORKDIR /opt/order_subscription

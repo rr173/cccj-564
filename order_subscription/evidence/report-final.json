@@ -1,0 +1,969 @@
+{
+  "run_id": "final",
+  "run_dir": "/home/node/os-runs/run-final",
+  "started_at": "2026-12-11T04:57:30.548134+00:00",
+  "finished_at": "2026-12-11T05:00:02.824370+00:00",
+  "summary": {
+    "checks_total": 37,
+    "checks_passed": 37,
+    "checks_failed": 0,
+    "phases_failed": 0
+  },
+  "phases": [
+    {
+      "name": "boot-cluster-a",
+      "started_at": "2026-12-11T04:57:30.548303+00:00",
+      "status": "passed",
+      "elapsed": 11.84,
+      "detail": {
+        "etcd_port": 24001,
+        "primary_pg": 15431,
+        "replica_pg": 15432,
+        "wal_level_replica": "logical"
+      }
+    },
+    {
+      "name": "boot-cluster-b",
+      "started_at": "2026-12-11T04:57:42.385401+00:00",
+      "status": "passed",
+      "elapsed": 11.24,
+      "detail": {
+        "etcd_port": 24101,
+        "primary_pg": 15441,
+        "replica_pg": 15442
+      }
+    },
+    {
+      "name": "start-decode-proxy",
+      "started_at": "2026-12-11T04:57:53.627207+00:00",
+      "status": "passed",
+      "elapsed": 0.31,
+      "detail": {
+        "open": true,
+        "active_connections": 0,
+        "total_connections": 0,
+        "tracked": 0
+      }
+    },
+    {
+      "name": "start-subscription-api",
+      "started_at": "2026-12-11T04:57:53.933168+00:00",
+      "status": "passed",
+      "elapsed": 0.4,
+      "detail": {
+        "port": 18080
+      }
+    },
+    {
+      "name": "provision-subscription-a",
+      "started_at": "2026-12-11T04:57:54.336222+00:00",
+      "status": "passed",
+      "elapsed": 0.13,
+      "detail": {
+        "subscription": {
+          "id": "sub_6d2427434f67",
+          "name": "orders-audit-main",
+          "cluster_id": "cluster-a",
+          "database": "orders",
+          "schema": "public",
+          "table": "orders",
+          "source": "primary",
+          "handover_state": "idle",
+          "handover_id": null,
+          "handover_error": null,
+          "replicas": [
+            {
+              "id": "r-a-1",
+              "host": "127.0.0.1",
+              "port": 15432,
+              "user": "node"
+            }
+          ],
+          "opening_cursor": "osc1_eyJxIjowLCJzIjoic3ViXzZkMjQyNzQzNGY2NyIsInYiOjF9_8044af3d4763a7790ca9f360",
+          "read_url": "/api/v1/subscriptions/sub_6d2427434f67/next",
+          "status_url": "/api/v1/subscriptions/sub_6d2427434f67/status",
+          "created_at": 1796965074.459975
+        },
+        "opening_cursor": "osc1_eyJxIjowLCJzIjoic3ViXzZkMjQyNzQzNGY2NyIsInYiOjF9_8044af3d4763a7790ca9f360",
+        "read_url": "/api/v1/subscriptions/sub_6d2427434f67/next"
+      }
+    },
+    {
+      "name": "provision-subscription-b",
+      "started_at": "2026-12-11T04:57:54.463228+00:00",
+      "status": "passed",
+      "elapsed": 0.43,
+      "detail": {
+        "subscription": {
+          "id": "sub_bcca2cbeb745",
+          "name": "orders-audit-other-cluster",
+          "cluster_id": "cluster-b",
+          "database": "orders",
+          "schema": "public",
+          "table": "orders",
+          "source": "primary",
+          "handover_state": "idle",
+          "handover_id": null,
+          "handover_error": null,
+          "replicas": [
+            {
+              "id": "r-b-1",
+              "host": "127.0.0.1",
+              "port": 15442,
+              "user": "node"
+            }
+          ],
+          "opening_cursor": "osc1_eyJxIjowLCJzIjoic3ViX2JjY2EyY2JlYjc0NSIsInYiOjF9_1b317eab9139448526553a5a",
+          "read_url": "/api/v1/subscriptions/sub_bcca2cbeb745/next",
+          "status_url": "/api/v1/subscriptions/sub_bcca2cbeb745/status",
+          "created_at": 1796965074.7959733
+        },
+        "opening_cursor": "osc1_eyJxIjowLCJzIjoic3ViX2JjY2EyY2JlYjc0NSIsInYiOjF9_1b317eab9139448526553a5a",
+        "read_url": "/api/v1/subscriptions/sub_bcca2cbeb745/next"
+      }
+    },
+    {
+      "name": "primary-pumps-connected",
+      "started_at": "2026-12-11T04:57:54.894420+00:00",
+      "status": "passed",
+      "elapsed": 0.19,
+      "detail": {
+        "id": "sub_6d2427434f67",
+        "name": "orders-audit-main",
+        "cluster_id": "cluster-a",
+        "dbname": "orders",
+        "schema_name": "public",
+        "table_name": "orders",
+        "primary_dsn": "host=127.0.0.1 port=15491 user=node dbname=orders sslmode=disable connect_timeout=5 application_name=osub-ctl",
+        "replica_dsn": "host=127.0.0.1 port=15432 user=node dbname=orders sslmode=disable connect_timeout=5 application_name=osub-ctl",
+        "replicas_json": "[{\"id\": \"r-a-1\", \"host\": \"127.0.0.1\", \"port\": 15432, \"user\": \"node\"}]",
+        "primary_slot": "os_6d2427434f67_p",
+        "replica_slot": "os_6d2427434f67_r",
+        "publication": "os_pub_6d2427434f67",
+        "secret": "60d3179616ac2ee19912fb140bb78679b21bb4cc06ee656b0c0e23ce3228d29a",
+        "source": "primary",
+        "handover_state": "idle",
+        "handover_id": null,
+        "handover_error": null,
+        "handover_detail": null,
+        "created_at": 1796965074.459975,
+        "updated_at": 1796965074.459975,
+        "replicas": [
+          {
+            "id": "r-a-1",
+            "host": "127.0.0.1",
+            "port": 15432,
+            "user": "node"
+          }
+        ],
+        "decode": {
+          "primary": {
+            "source": "primary",
+            "slot": "os_6d2427434f67_p",
+            "connected": true,
+            "last_commit_lsn": null,
+            "last_seq": 0,
+            "messages": 0,
+            "transactions": 0,
+            "reconnects": 0,
+            "errors": 0,
+            "last_error": null,
+            "uptime_seconds": 0.5
+          },
+          "replica": {
+            "running": false
+          }
+        },
+        "max_seq": 0,
+        "events": [
+          {
+            "id": 1,
+            "sub_id": "sub_6d2427434f67",
+            "handover_id": null,
+            "phase": "provision",
+            "status": "completed",
+            "detail": {
+              "source": "primary",
+              "replica": "127.0.0.1:15432/r-a-1"
+            },
+            "at": 1796965074.4611368
+          }
+        ]
+      }
+    },
+    {
+      "name": "start-writer-a",
+      "started_at": "2026-12-11T04:57:55.284088+00:00",
+      "status": "passed",
+      "elapsed": 0.0,
+      "detail": {
+        "result": "<__main__.Proc object at 0x71c1c2dce090>"
+      }
+    },
+    {
+      "name": "negative-handover-preflight",
+      "started_at": "2026-12-11T04:58:04.956029+00:00",
+      "status": "passed",
+      "elapsed": 2.68,
+      "detail": {
+        "dead": {
+          "id": "sub_6d2427434f67",
+          "name": "orders-audit-main",
+          "cluster_id": "cluster-a",
+          "dbname": "orders",
+          "schema_name": "public",
+          "table_name": "orders",
+          "primary_dsn": "host=127.0.0.1 port=15491 user=node dbname=orders sslmode=disable connect_timeout=5 application_name=osub-ctl",
+          "replica_dsn": "host=127.0.0.1 port=15432 user=node dbname=orders sslmode=disable connect_timeout=5 application_name=osub-ctl",
+          "replicas_json": "[{\"id\": \"r-a-1\", \"host\": \"127.0.0.1\", \"port\": 15432, \"user\": \"node\"}]",
+          "primary_slot": "os_6d2427434f67_p",
+          "replica_slot": "os_6d2427434f67_r",
+          "publication": "os_pub_6d2427434f67",
+          "secret": "60d3179616ac2ee19912fb140bb78679b21bb4cc06ee656b0c0e23ce3228d29a",
+          "source": "primary",
+          "handover_state": "failed",
+          "handover_id": "ho_64e145603c24",
+          "handover_error": "replica_unreachable",
+          "handover_detail": "{\"reason\": \"replica_unreachable\", \"message\": \"the target replica endpoint could not be connected: connection to server at \\\"127.0.0.1\\\", port 19999 failed: Connection refused\\n\\tIs the server running on that host and accepting TCP/IP connections?\\n\", \"evidence\": {\"error\": \"connection to server at \\\"127.0.0.1\\\", port 19999 failed: Connection refused\\n\\tIs the server running on that host and accepting TCP/IP connections?\\n\"}}",
+          "created_at": 1796965074.459975,
+          "updated_at": 1796965085.8514085,
+          "replicas": [
+            {
+              "id": "r-a-1",
+              "host": "127.0.0.1",
+              "port": 15432,
+              "user": "node"
+            }
+          ],
+          "decode": {
+            "primary": {
+              "source": "primary",
+              "slot": "os_6d2427434f67_p",
+              "connected": true,
+              "last_commit_lsn": "0/034531E0",
+              "last_seq": 77,
+              "messages": 309,
+              "transactions": 77,
+              "reconnects": 0,
+              "errors": 0,
+              "last_error": null,
+              "uptime_seconds": 11.6
+            },
+            "replica": {
+              "running": false
+            }
+          },
+          "max_seq": 78,
+          "events": [
+            {
+              "id": 1,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": null,
+              "phase": "provision",
+              "status": "completed",
+              "detail": {
+                "source": "primary",
+                "replica": "127.0.0.1:15432/r-a-1"
+              },
+              "at": 1796965074.4611368
+            },
+            {
+              "id": 3,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": "ho_64e145603c24",
+              "phase": "request",
+              "status": "accepted",
+              "detail": {
+                "replica": "127.0.0.1:19999/"
+              },
+              "at": 1796965085.4061875
+            },
+            {
+              "id": 4,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": "ho_64e145603c24",
+              "phase": "preflight",
+              "status": "start",
+              "detail": null,
+              "at": 1796965085.5556393
+            },
+            {
+              "id": 5,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": "ho_64e145603c24",
+              "phase": "preflight",
+              "status": "failed",
+              "detail": {
+                "ok": false,
+                "reason": "replica_unreachable",
+                "message": "the target replica endpoint could not be connected: connection to server at \"127.0.0.1\", port 19999 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n",
+                "evidence": {
+                  "error": "connection to server at \"127.0.0.1\", port 19999 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n"
+                }
+              },
+              "at": 1796965085.8359156
+            }
+          ]
+        },
+        "primaryish": {
+          "id": "sub_6d2427434f67",
+          "name": "orders-audit-main",
+          "cluster_id": "cluster-a",
+          "dbname": "orders",
+          "schema_name": "public",
+          "table_name": "orders",
+          "primary_dsn": "host=127.0.0.1 port=15491 user=node dbname=orders sslmode=disable connect_timeout=5 application_name=osub-ctl",
+          "replica_dsn": "host=127.0.0.1 port=15432 user=node dbname=orders sslmode=disable connect_timeout=5 application_name=osub-ctl",
+          "replicas_json": "[{\"id\": \"r-a-1\", \"host\": \"127.0.0.1\", \"port\": 15432, \"user\": \"node\"}]",
+          "primary_slot": "os_6d2427434f67_p",
+          "replica_slot": "os_6d2427434f67_r",
+          "publication": "os_pub_6d2427434f67",
+          "secret": "60d3179616ac2ee19912fb140bb78679b21bb4cc06ee656b0c0e23ce3228d29a",
+          "source": "primary",
+          "handover_state": "failed",
+          "handover_id": "ho_20af5ebe3a53",
+          "handover_error": "replica_not_in_recovery",
+          "handover_detail": "{\"reason\": \"replica_not_in_recovery\", \"message\": \"the target endpoint is a primary, not a standby\", \"evidence\": {\"replica_version\": \"PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit\", \"replica_in_recovery\": false, \"received_lsn\": null, \"replayed_lsn\": null}}",
+          "created_at": 1796965074.459975,
+          "updated_at": 1796965087.1310868,
+          "replicas": [
+            {
+              "id": "r-a-1",
+              "host": "127.0.0.1",
+              "port": 15432,
+              "user": "node"
+            }
+          ],
+          "decode": {
+            "primary": {
+              "source": "primary",
+              "slot": "os_6d2427434f67_p",
+              "connected": true,
+              "last_commit_lsn": "0/03455548",
+              "last_seq": 87,
+              "messages": 345,
+              "transactions": 87,
+              "reconnects": 0,
+              "errors": 0,
+              "last_error": null,
+              "uptime_seconds": 13.0
+            },
+            "replica": {
+              "running": false
+            }
+          },
+          "max_seq": 87,
+          "events": [
+            {
+              "id": 1,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": null,
+              "phase": "provision",
+              "status": "completed",
+              "detail": {
+                "source": "primary",
+                "replica": "127.0.0.1:15432/r-a-1"
+              },
+              "at": 1796965074.4611368
+            },
+            {
+              "id": 3,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": "ho_64e145603c24",
+              "phase": "request",
+              "status": "accepted",
+              "detail": {
+                "replica": "127.0.0.1:19999/"
+              },
+              "at": 1796965085.4061875
+            },
+            {
+              "id": 4,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": "ho_64e145603c24",
+              "phase": "preflight",
+              "status": "start",
+              "detail": null,
+              "at": 1796965085.5556393
+            },
+            {
+              "id": 5,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": "ho_64e145603c24",
+              "phase": "preflight",
+              "status": "failed",
+              "detail": {
+                "ok": false,
+                "reason": "replica_unreachable",
+                "message": "the target replica endpoint could not be connected: connection to server at \"127.0.0.1\", port 19999 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n",
+                "evidence": {
+                  "error": "connection to server at \"127.0.0.1\", port 19999 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n"
+                }
+              },
+              "at": 1796965085.8359156
+            },
+            {
+              "id": 6,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": "ho_20af5ebe3a53",
+              "phase": "request",
+              "status": "accepted",
+              "detail": {
+                "replica": "127.0.0.1:15431/"
+              },
+              "at": 1796965086.6182508
+            },
+            {
+              "id": 7,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": "ho_20af5ebe3a53",
+              "phase": "preflight",
+              "status": "start",
+              "detail": null,
+              "at": 1796965086.8673906
+            },
+            {
+              "id": 8,
+              "sub_id": "sub_6d2427434f67",
+              "handover_id": "ho_20af5ebe3a53",
+              "phase": "preflight",
+              "status": "failed",
+              "detail": {
+                "ok": false,
+                "reason": "replica_not_in_recovery",
+                "message": "the target endpoint is a primary, not a standby",
+                "evidence": {
+                  "replica_version": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+                  "replica_in_recovery": false,
+                  "received_lsn": null,
+                  "replayed_lsn": null
+                }
+              },
+              "at": 1796965087.1153235
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "handover-a-primary-to-replica",
+      "started_at": "2026-12-11T04:58:07.999743+00:00",
+      "status": "passed",
+      "elapsed": 0.39,
+      "detail": {
+        "subscription_id": "sub_6d2427434f67",
+        "handover_id": "ho_5abc90a829db",
+        "state": "preparing"
+      }
+    },
+    {
+      "name": "chaos-sever-primary-decode-path",
+      "started_at": "2026-12-11T04:58:28.418209+00:00",
+      "status": "passed",
+      "elapsed": 1.04,
+      "detail": {
+        "pg": {
+          "slot": "os_6d2427434f67_p",
+          "killed_pids": [],
+          "extra_terminated": [],
+          "slot_dropped": true,
+          "residual_osub_backends": 0
+        },
+        "proxy": {
+          "open": false,
+          "active_connections": 0,
+          "total_connections": 10,
+          "tracked": 0
+        }
+      }
+    },
+    {
+      "name": "cross-cluster-and-b-writer",
+      "started_at": "2026-12-11T04:59:54.726602+00:00",
+      "status": "passed",
+      "elapsed": 6.7,
+      "detail": {
+        "writer_b_rc": 0,
+        "reader_b_rc": 0,
+        "a_token_on_b": 400,
+        "b_token_on_a": 400,
+        "codes": [
+          "CURSOR_SCOPE_MISMATCH",
+          "CURSOR_SCOPE_MISMATCH"
+        ],
+        "tampered_status": 400,
+        "tampered_code": "INVALID_CURSOR"
+      }
+    },
+    {
+      "name": "determinism-empty-and-tail",
+      "started_at": "2026-12-11T05:00:01.426692+00:00",
+      "status": "passed",
+      "elapsed": 1.24,
+      "detail": {
+        "hist": {
+          "seq": 6,
+          "stable": true
+        },
+        "hist_ok": true,
+        "empty": {
+          "next_cursor_unchanged": true
+        },
+        "empty_ok": true,
+        "tail": {
+          "seq": 280,
+          "orders": [
+            900001,
+            900002
+          ],
+          "reread_stable": true,
+          "advance_empty": true
+        },
+        "tail_ok": true
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "cluster-a-wal-level-logical-on-replica",
+      "ok": true,
+      "detail": {
+        "wal_level": "logical"
+      },
+      "at": "2026-12-11T04:57:42.196754+00:00"
+    },
+    {
+      "name": "cluster-a-primary-role",
+      "ok": true,
+      "detail": {
+        "role": "primary",
+        "state": "running"
+      },
+      "at": "2026-12-11T04:57:42.385258+00:00"
+    },
+    {
+      "name": "decode-proxy-up",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "active_connections": 0,
+        "total_connections": 0,
+        "tracked": 0
+      },
+      "at": "2026-12-11T04:57:53.933062+00:00"
+    },
+    {
+      "name": "provision-a-returns-cursor-and-url",
+      "ok": true,
+      "detail": {
+        "sub_id": "sub_6d2427434f67",
+        "read_url": "/api/v1/subscriptions/sub_6d2427434f67/next"
+      },
+      "at": "2026-12-11T04:57:54.463173+00:00"
+    },
+    {
+      "name": "provision-b-returns-cursor",
+      "ok": true,
+      "detail": {
+        "sub_id": "sub_bcca2cbeb745"
+      },
+      "at": "2026-12-11T04:57:54.894362+00:00"
+    },
+    {
+      "name": "a-primary-decoding-slot-active",
+      "ok": true,
+      "detail": {
+        "source": "primary",
+        "slot": "os_6d2427434f67_p",
+        "connected": true,
+        "last_commit_lsn": null,
+        "last_seq": 0,
+        "messages": 0,
+        "transactions": 0,
+        "reconnects": 0,
+        "errors": 0,
+        "last_error": null,
+        "uptime_seconds": 0.5
+      },
+      "at": "2026-12-11T04:57:55.283958+00:00"
+    },
+    {
+      "name": "writer-a-committing",
+      "ok": true,
+      "detail": {
+        "commits": 13
+      },
+      "at": "2026-12-11T04:57:57.087077+00:00"
+    },
+    {
+      "name": "laggy-reader-read-16-then-disconnected",
+      "ok": true,
+      "detail": {
+        "rc": 0,
+        "lines": 16,
+        "final_seq": 16,
+        "online_seq_at_disconnect": 26
+      },
+      "at": "2026-12-11T04:58:04.509943+00:00"
+    },
+    {
+      "name": "online-reader-ahead-of-laggy",
+      "ok": true,
+      "detail": {
+        "online_seq": 26,
+        "laggy_seq": 16
+      },
+      "at": "2026-12-11T04:58:04.510021+00:00"
+    },
+    {
+      "name": "reread-opening-cursor-deterministic",
+      "ok": true,
+      "detail": {
+        "seq": 1,
+        "next_cursor": "osc1_eyJxIjoxLCJzIjoic3V..."
+      },
+      "at": "2026-12-11T04:58:04.955955+00:00"
+    },
+    {
+      "name": "handover-dead-replica-explicit-incomplete",
+      "ok": true,
+      "detail": "{\"reason\": \"replica_unreachable\", \"message\": \"the target replica endpoint could not be connected: connection to server at \\\"127.0.0.1\\\", port 19999 failed: Connection refused\\n\\tIs the server running on that host and accepting TCP/IP connections?\\n\", \"evidence\": {\"error\": \"connection to server at \\\"127.0.0.1\\\", port 19999 failed: Connection refused\\n\\tIs the server running on that host and accepting TCP/IP connections?\\n\"}}",
+      "at": "2026-12-11T04:58:07.633372+00:00"
+    },
+    {
+      "name": "handover-primary-as-replica-rejected",
+      "ok": true,
+      "detail": "{\"reason\": \"replica_not_in_recovery\", \"message\": \"the target endpoint is a primary, not a standby\", \"evidence\": {\"replica_version\": \"PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit\", \"replica_in_recovery\": false, \"received_lsn\": null, \"replayed_lsn\": null}}",
+      "at": "2026-12-11T04:58:07.633418+00:00"
+    },
+    {
+      "name": "source-still-primary-after-rejected-handovers",
+      "ok": true,
+      "detail": {
+        "source": "primary",
+        "primary_connected": true
+      },
+      "at": "2026-12-11T04:58:07.997211+00:00"
+    },
+    {
+      "name": "handover-completed-source-replica",
+      "ok": true,
+      "detail": {
+        "handover_id": "ho_5abc90a829db",
+        "state": "completed",
+        "source": "replica",
+        "error": null,
+        "detail": "{\"primary_last_lsn\": \"0/0346A228\", \"replica_last_lsn\": \"0/0346A228\", \"barrier_lsn\": \"0/03457A48\", \"completed_at\": 1796965101.905594}"
+      },
+      "at": "2026-12-11T04:58:22.417169+00:00"
+    },
+    {
+      "name": "replica-decoder-connected",
+      "ok": true,
+      "detail": {
+        "source": "replica",
+        "slot": "os_6d2427434f67_r",
+        "connected": true,
+        "last_commit_lsn": "0/0346B4A0",
+        "last_seq": 192,
+        "messages": 35,
+        "transactions": 8,
+        "reconnects": 0,
+        "errors": 0,
+        "last_error": null,
+        "uptime_seconds": 1.1
+      },
+      "at": "2026-12-11T04:58:22.417290+00:00"
+    },
+    {
+      "name": "primary-decoder-stopped-after-cut",
+      "ok": true,
+      "detail": {
+        "source": "primary",
+        "slot": "os_6d2427434f67_p",
+        "connected": false,
+        "last_commit_lsn": "0/0346A538",
+        "last_seq": 189,
+        "messages": 744,
+        "transactions": 189,
+        "reconnects": 0,
+        "errors": 0,
+        "last_error": null,
+        "uptime_seconds": 27.8
+      },
+      "at": "2026-12-11T04:58:22.417348+00:00"
+    },
+    {
+      "name": "reload-worker-no-errors",
+      "ok": true,
+      "detail": {
+        "requests": 42,
+        "errors": 0,
+        "last_error": null
+      },
+      "at": "2026-12-11T04:58:28.417795+00:00"
+    },
+    {
+      "name": "read-probe-within-10s-no-errors",
+      "ok": true,
+      "detail": {
+        "requests": 52,
+        "errors": 0,
+        "timeouts": 0,
+        "max_ms": 698.8191017881036,
+        "sum_ms": 17817.17360089533,
+        "avg_ms": 342.64
+      },
+      "at": "2026-12-11T04:58:28.417900+00:00"
+    },
+    {
+      "name": "online-reader-advanced-through-handover",
+      "ok": true,
+      "detail": {
+        "online_at_start": 36,
+        "online_at_end": 93,
+        "writer_commits": 91
+      },
+      "at": "2026-12-11T04:58:28.418165+00:00"
+    },
+    {
+      "name": "proxy-closed-and-port-dead",
+      "ok": true,
+      "detail": {
+        "open": false,
+        "active_connections": 0,
+        "total_connections": 10,
+        "tracked": 0
+      },
+      "at": "2026-12-11T04:58:29.453562+00:00"
+    },
+    {
+      "name": "primary-slot-dropped-no-osub-backends",
+      "ok": true,
+      "detail": {
+        "slot": "os_6d2427434f67_p",
+        "killed_pids": [],
+        "extra_terminated": [],
+        "slot_dropped": true,
+        "residual_osub_backends": 0
+      },
+      "at": "2026-12-11T04:58:29.453632+00:00"
+    },
+    {
+      "name": "replica-still-delivering-after-primary-severed",
+      "ok": true,
+      "detail": {
+        "max_seq": 260,
+        "writer_commits_sampled": 259,
+        "writer_commits_now": 261,
+        "replica_txns": 76
+      },
+      "at": "2026-12-11T04:58:31.853205+00:00"
+    },
+    {
+      "name": "primary-continues-accepting-writes",
+      "ok": true,
+      "detail": {
+        "writer_alive": true
+      },
+      "at": "2026-12-11T04:58:31.853436+00:00"
+    },
+    {
+      "name": "writer-a-zero-errors",
+      "ok": true,
+      "detail": {
+        "cluster_id": "cluster-a",
+        "run_id": "c63bad3449c0",
+        "next_id": 614,
+        "committed": 279,
+        "aborted": 27,
+        "write_errors": 0,
+        "retries": 0,
+        "first_error": null
+      },
+      "at": "2026-12-11T04:58:34.285085+00:00"
+    },
+    {
+      "name": "readers-zero-http-errors",
+      "ok": true,
+      "detail": {
+        "online": {
+          "transactions": 279,
+          "http_errors": 0,
+          "timeouts": 0,
+          "max_latency_ms": 761.6406390443444
+        },
+        "laggy": {
+          "transactions": 263,
+          "http_errors": 0,
+          "timeouts": 0,
+          "max_latency_ms": 577.6115001644939
+        }
+      },
+      "at": "2026-12-11T04:59:54.701657+00:00"
+    },
+    {
+      "name": "both-readers-reach-same-final-cursor",
+      "ok": true,
+      "detail": {
+        "online": "osc1_eyJxIjoyNzksInMiOiJzdWJ",
+        "laggy": "osc1_eyJxIjoyNzksInMiOiJzdWJ"
+      },
+      "at": "2026-12-11T04:59:54.701969+00:00"
+    },
+    {
+      "name": "online-a-sequence-and-grouping",
+      "ok": true,
+      "detail": {
+        "reader_txns": 279,
+        "expected_txns": 279,
+        "seq_match": true,
+        "grouping_match": true,
+        "field_mismatches": []
+      },
+      "at": "2026-12-11T04:59:54.716869+00:00"
+    },
+    {
+      "name": "laggy-a-sequence-and-grouping",
+      "ok": true,
+      "detail": {
+        "reader_txns": 279,
+        "expected_txns": 279,
+        "seq_match": true,
+        "grouping_match": true,
+        "field_mismatches": []
+      },
+      "at": "2026-12-11T04:59:54.722368+00:00"
+    },
+    {
+      "name": "laggy-resume-starts-at-seq-17",
+      "ok": true,
+      "detail": {
+        "post_first": 17,
+        "post_last": 279,
+        "n_a": 279
+      },
+      "at": "2026-12-11T04:59:54.726531+00:00"
+    },
+    {
+      "name": "cross-subscription-cursor-explicit-error",
+      "ok": true,
+      "detail": {
+        "writer_b_rc": 0,
+        "reader_b_rc": 0,
+        "a_token_on_b": 400,
+        "b_token_on_a": 400,
+        "codes": [
+          "CURSOR_SCOPE_MISMATCH",
+          "CURSOR_SCOPE_MISMATCH"
+        ],
+        "tampered_status": 400,
+        "tampered_code": "INVALID_CURSOR"
+      },
+      "at": "2026-12-11T05:00:01.424812+00:00"
+    },
+    {
+      "name": "tampered-cursor-rejected",
+      "ok": true,
+      "detail": {
+        "writer_b_rc": 0,
+        "reader_b_rc": 0,
+        "a_token_on_b": 400,
+        "b_token_on_a": 400,
+        "codes": [
+          "CURSOR_SCOPE_MISMATCH",
+          "CURSOR_SCOPE_MISMATCH"
+        ],
+        "tampered_status": 400,
+        "tampered_code": "INVALID_CURSOR"
+      },
+      "at": "2026-12-11T05:00:01.424880+00:00"
+    },
+    {
+      "name": "online-b-sequence-and-grouping",
+      "ok": true,
+      "detail": {
+        "reader_txns": 24,
+        "expected_txns": 24,
+        "seq_match": true,
+        "grouping_match": true,
+        "field_mismatches": []
+      },
+      "at": "2026-12-11T05:00:01.426537+00:00"
+    },
+    {
+      "name": "clusters-reuse-order-numbers-but-isolated",
+      "ok": true,
+      "detail": {
+        "a_first_ids": [
+          1,
+          2
+        ],
+        "b_first_ids": [
+          1,
+          2
+        ]
+      },
+      "at": "2026-12-11T05:00:01.426648+00:00"
+    },
+    {
+      "name": "historical-cursor-reread-stable",
+      "ok": true,
+      "detail": {
+        "seq": 6,
+        "stable": true
+      },
+      "at": "2026-12-11T05:00:02.664410+00:00"
+    },
+    {
+      "name": "empty-result-keeps-cursor",
+      "ok": true,
+      "detail": {
+        "next_cursor_unchanged": true
+      },
+      "at": "2026-12-11T05:00:02.664467+00:00"
+    },
+    {
+      "name": "post-chaos-tail-tx-delivered-via-replica",
+      "ok": true,
+      "detail": {
+        "seq": 280,
+        "orders": [
+          900001,
+          900002
+        ],
+        "reread_stable": true,
+        "advance_empty": true
+      },
+      "at": "2026-12-11T05:00:02.664489+00:00"
+    },
+    {
+      "name": "final-status-replica-completed",
+      "ok": true,
+      "detail": {
+        "source": "replica",
+        "state": "completed",
+        "max_seq": 280
+      },
+      "at": "2026-12-11T05:00:02.824239+00:00"
+    }
+  ],
+  "topology": {
+    "api_base": "http://127.0.0.1:18080",
+    "ports": {
+      "A_etcd": 24001,
+      "A_primary_pg": 15431,
+      "A_replica_pg": 15432,
+      "A_primary_api": 18181,
+      "A_replica_api": 18182,
+      "proxy_data": 15491,
+      "proxy_control": 18201,
+      "B_etcd": 24101,
+      "B_primary_pg": 15441,
+      "B_replica_pg": 15442,
+      "B_primary_api": 18191,
+      "B_replica_api": 18192,
+      "api": 18080
+    }
+  }
+}

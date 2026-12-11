@@ -1,0 +1,9 @@
+# Keep build contexts small; the Dockerfile copies only what it needs.
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+order_subscription/evidence/
+order_subscription/spike/
+order_subscription/runs/
+handover_e2e/evidence/
+*.log
