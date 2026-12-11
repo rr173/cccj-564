@@ -2509,6 +2509,11 @@ class Ha(object):
                 global_config.update(self.cluster)
                 self.patroni.check_shutdown()
                 self.state_handler.reset_cluster_info_state(self.cluster, self.patroni)
+                # Drive a controlled cascade upstream handover targeting this
+                # node before role/follow decisions are made in this cycle.
+                handover_manager = getattr(self.patroni, 'handover_manager', None)
+                if handover_manager is not None:
+                    handover_manager.before_cycle(self.cluster)
             except Exception as exc1:
                 self.patroni.check_shutdown()
                 self.state_handler.reset_cluster_info_state(None)

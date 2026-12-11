@@ -755,6 +755,44 @@ In the JSON body of the ``POST`` request you must specify the ``candidate`` fiel
      - no
      - yes (if not in pause)
 
+.. _handover_api:
+
+Cascade upstream handover endpoints
+-----------------------------------
+
+A cascading replica follows another member through its ``tags.replicatefrom``
+tag.  The ``/handover`` endpoints implement a safe, idempotent upstream handover
+for such a replica: the new upstream is first proven to retain the WAL the
+target still needs (LSN catch-up, matching timeline and WAL segment
+retention), a member replication slot on the new upstream is pinned at the
+barrier LSN, and only then is the target's effective ``replicatefrom`` tag
+switched and the standard follow/restart path used.  Completion is decided
+jointly from the Patroni state of the target, the old and the new upstream and
+their PostgreSQL replication state.
+
+``GET /handover`` returns the target node's durable handover record (stored in
+``<postgresql.data_dir>/patroni-handover.json``), including its state
+(``accepted``, ``switching``, ``completed`` or ``blocked``), the barrier LSN
+and the last completion checks.  It returns ``{"state": "idle"}`` when no
+handover is known.
+
+``POST /handover`` accepts a JSON body with ``id`` (client-generated
+idempotency key), ``target`` (this node's name), ``new_upstream`` and optional
+``old_upstream`` and ``barrier`` (the descriptor produced by the client
+preflight).  It returns:
+
+- ``202`` when a new handover was accepted;
+- ``200`` when the same ``id`` is replayed (retry/resume);
+- ``400`` for a malformed request;
+- ``409`` when the request targets another node or conflicts with a different
+  in-progress handover.
+
+A ``blocked`` record carries a stable machine-readable ``reason`` (for example
+``new_upstream_lagging`` or ``new_upstream_missing_wal_segment``) and an
+explanatory ``detail``; the target keeps following its configured upstream and
+the operation can be safely retried after the precondition is resolved.
+The endpoint is used by :ref:`patronictl_handover`.
+
 .. _failover_healthcheck:
 
 Healthy standby

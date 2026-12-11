@@ -217,6 +217,11 @@ class RestApiHandler(BaseHTTPRequestHandler):
         tags = patroni.ha.get_effective_tags()
         if tags:
             response['tags'] = tags
+        handover_manager = getattr(patroni, 'handover_manager', None)
+        if handover_manager is not None:
+            handover = handover_manager.status_dict()
+            if handover.get('state') and handover.get('state') != 'idle':
+                response['handover'] = handover
         if patroni.postgresql.sysid:
             response['database_system_identifier'] = patroni.postgresql.sysid
         if patroni.postgresql.pending_restart_reason:
@@ -867,6 +872,39 @@ class RestApiHandler(BaseHTTPRequestHandler):
         """
         self.server.patroni.sighup_handler()
         self.write_response(202, 'reload scheduled')
+
+    def do_GET_handover(self) -> None:
+        """Handle a ``GET`` request to ``/handover`` path.
+
+        Returns the current controlled cascade upstream handover record of this
+        node (``state`` is ``idle`` when no handover is known).  The record is
+        the target-side durable state machine used by ``patronictl handover``.
+        """
+        self._write_json_response(200, self.server.patroni.handover_manager.status_dict())
+
+    @check_access
+    def do_POST_handover(self) -> None:
+        """Handle a ``POST`` request to ``/handover`` path.
+
+        Accept a controlled upstream handover request targeting this cascade
+        replica.  The JSON body must contain ``id`` (idempotency key),
+        ``target`` (this node name), ``new_upstream`` and optionally
+        ``old_upstream`` and a ``barrier`` LSN descriptor produced by the
+        client preflight.
+
+        Response codes:
+
+            * ``202``: a new handover was accepted;
+            * ``200``: the same ``id`` was already accepted (retry/resume);
+            * ``400``: malformed request;
+            * ``409``: request targets another node or conflicts with an
+              active handover with a different id.
+        """
+        request = self._read_json_content(body_is_optional=True)
+        if not request:
+            return self.send_error(400)
+        status_code, payload = self.server.patroni.handover_manager.accept(request)
+        self._write_json_response(status_code, payload)
 
     def do_GET_failsafe(self) -> None:
         """Handle a ``GET`` request to ``/failsafe`` path.

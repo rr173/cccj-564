@@ -588,6 +588,127 @@ Discard scheduled restart of nodes ``postgresql0`` and ``postgresql1``:
     Success: flush scheduled restart for member postgresql0
     Success: flush scheduled restart for member postgresql1
 
+.. _patronictl_handover:
+
+patronictl handover
+^^^^^^^^^^^^^^^^^^^
+
+.. _patronictl_handover_synopsis:
+
+Synopsis
+~~~~~~~~
+
+.. code:: bash
+
+    patronictl handover [CLUSTER_NAME] --target TARGET --new-upstream NEW_UPSTREAM
+                        [--old-upstream OLD_UPSTREAM] [--id ID]
+                        [--timeout SECONDS] [--poll-interval SECONDS]
+                        [--preflight-only] [--json]
+
+.. _patronictl_handover_description:
+
+Description
+~~~~~~~~~~~
+
+Safely move a running cascading replica (``--target``) from its current
+upstream (resolved from the target's ``tags.replicatefrom`` tag or the cluster
+leader, or given explicitly with ``--old-upstream``) to another cluster
+member (``--new-upstream``).
+
+Unlike directly changing the member tag, the command first verifies that the
+new upstream has applied at least the target's barrier LSN, is on the same
+timeline and still retains the WAL segment containing that LSN.  It then asks
+the target Patroni daemon to execute a durable, idempotent state machine: the
+target re-runs the gate, creates/advances the conventional member replication
+slot on the new upstream to the barrier, switches its effective
+``replicatefrom`` tag and lets the normal follow/restart path reconfigure
+PostgreSQL.  Completion is decided from the Patroni member state of all three
+nodes together with the target's ``pg_stat_wal_receiver`` and the walsender/
+slot state on both upstreams.
+
+The command prints a structured JSON result with ``--json``.  Exit codes:
+
+* ``0`` — the handover completed and all joint checks pass;
+* ``3`` — a precondition could not be satisfied or the deadline expired; the
+  result contains ``status: "incomplete"``, a stable ``reason`` and the check
+  evidence.  The target was not switched (or remains explainably in progress)
+  and the operation is safe to retry;
+* ``4`` — the request response was lost and the outcome is uncertain; retry
+  with the same ``--id``.
+
+Reusing an ``--id`` attaches to the target's durable record instead of starting
+a second operation, which makes lost-response retries and restarts during the
+handover safe.
+
+.. _patronictl_handover_parameters:
+
+Parameters
+~~~~~~~~~~
+
+``CLUSTER_NAME``
+    Name of the Patroni cluster (defaults to ``scope`` from the configuration).
+
+``--target, -t``
+    Name of the cascading replica whose upstream is changed (required).
+
+``--new-upstream, -n``
+    Name of the new upstream member (required).  It may be the cluster leader or
+    another replica.
+
+``--old-upstream, -o``
+    Expected current upstream.  Defaults to the target's ``replicatefrom`` tag
+    or the cluster leader.
+
+``--id``
+    Client-generated idempotency key.  A random ``ho-<hex>`` id is generated when
+    omitted; pass the same id on retry/resume.
+
+``--timeout``
+    Seconds to wait for the joint completion verdict (default ``180``).
+
+``--poll-interval``
+    Seconds between completion checks (default ``1``).
+
+``--preflight-only``
+    Run topology and WAL-safety checks and print the plan without changing
+    anything.
+
+``--json``
+    Emit the machine-readable result document.
+
+.. _patronictl_handover_examples:
+
+Examples
+~~~~~~~~
+
+Hand over cascading replica ``postgresql2`` from ``postgresql1`` to
+``postgresql0`` (the primary) and print the evidence:
+
+.. code:: bash
+
+    $ patronictl -c postgres0.yml handover batman --target postgresql2 \
+        --new-upstream postgresql0 --json
+    {
+      "status": "completed",
+      "outcome": "completed",
+      "handover_id": "ho-....",
+      "target": "postgresql2",
+      "old_upstream": "postgresql1",
+      "new_upstream": "postgresql0",
+      "barrier": {"lsn": 84079528, "lsn_text": "0/502F3A8"},
+      "verdict": {"completed": true, "checks": {...}}
+    }
+
+A new upstream that is still behind yields an explicit incomplete result and
+exit code ``3``; after it catches up, retry with the same id:
+
+.. code:: bash
+
+    $ patronictl handover batman -t postgresql2 -n postgresql3 --id ho-001 --json
+    # exit code 3: "reason": "new_upstream_lagging"
+    $ patronictl handover batman -t postgresql2 -n postgresql3 --id ho-001 --json
+    # exit code 0: "status": "completed"
+
 .. _patronictl_history:
 
 patronictl history

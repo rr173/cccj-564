@@ -1,0 +1,181 @@
+# Two isolated Patroni cascade-handover clusters, each with etcd + primary +
+# three replicas (primary/source/target/newsource) and one runner container that
+# executes the same scenario as handover_e2e/run_e2e.py.
+#
+# Usage (from handover_e2e/docker):
+#   ./run_docker_e2e.sh
+# or:
+#   docker compose -f docker-compose.handover.yml up --build --abort-on-container-exit \
+#       --exit-code-from runner runner
+#
+# Evidence (report + logs) is written to ../evidence on the host.
+
+name: ho-handover-e2e
+
+x-image: &image
+  image: patroni-handover-e2e:latest
+  build:
+    context: ../..
+    dockerfile: handover_e2e/docker/Dockerfile.handover
+
+x-node-common: &node-common
+  <<: *image
+  user: postgres
+  networks: [ho]
+  restart: "no"
+  depends_on:
+    - etcd-a
+    - etcd-b
+
+networks:
+  ho:
+    driver: bridge
+
+services:
+  etcd-a:
+    <<: *image
+    container_name: ho-a-etcd
+    networks: [ho]
+    restart: "no"
+    entrypoint: ["/usr/local/bin/etcd"]
+    command:
+      - --name=etcd-a
+      - --enable-v2=true
+      - --data-dir=/tmp/etcd-a
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-a:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-a:2380
+      - --initial-cluster=etcd-a=http://etcd-a:2380
+
+  etcd-b:
+    <<: *image
+    container_name: ho-b-etcd
+    networks: [ho]
+    restart: "no"
+    entrypoint: ["/usr/local/bin/etcd"]
+    command:
+      - --name=etcd-b
+      - --enable-v2=true
+      - --data-dir=/tmp/etcd-b
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-b:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-b:2380
+      - --initial-cluster=etcd-b=http://etcd-b:2380
+
+  # ---- cluster A -------------------------------------------------------
+  a-primary:
+    <<: *node-common
+    container_name: ho-a-primary
+    depends_on: [etcd-a]
+    environment:
+      CLUSTER_SCOPE: ho-a
+      NODE_NAME: primary
+      ETCD_HOST: etcd-a:2379
+      REST_CONNECT_ADDRESS: ho-a-primary:8008
+      PG_CONNECT_ADDRESS: ho-a-primary:5432
+
+  a-source:
+    <<: *node-common
+    container_name: ho-a-source
+    depends_on: [etcd-a]
+    environment:
+      CLUSTER_SCOPE: ho-a
+      NODE_NAME: source
+      ETCD_HOST: etcd-a:2379
+      REST_CONNECT_ADDRESS: ho-a-source:8008
+      PG_CONNECT_ADDRESS: ho-a-source:5432
+
+  a-target:
+    <<: *node-common
+    container_name: ho-a-target
+    depends_on: [etcd-a]
+    # The target advertises the runner-side lossy proxy (started by the scenario
+    # on the runner network namespace) so the response-loss injection sits on
+    # the real patronictl -> target API path.
+    environment:
+      CLUSTER_SCOPE: ho-a
+      NODE_NAME: target
+      ETCD_HOST: etcd-a:2379
+      REPLICATEFROM: source
+      REST_CONNECT_ADDRESS: runner:18083
+      PG_CONNECT_ADDRESS: ho-a-target:5432
+
+  a-newsource:
+    <<: *node-common
+    container_name: ho-a-newsource
+    depends_on: [etcd-a]
+    environment:
+      CLUSTER_SCOPE: ho-a
+      NODE_NAME: newsource
+      ETCD_HOST: etcd-a:2379
+      REST_CONNECT_ADDRESS: ho-a-newsource:8008
+      PG_CONNECT_ADDRESS: ho-a-newsource:5432
+
+  # ---- cluster B (identical member local names and sequence space) -----
+  b-primary:
+    <<: *node-common
+    container_name: ho-b-primary
+    depends_on: [etcd-b]
+    environment:
+      CLUSTER_SCOPE: ho-b
+      NODE_NAME: primary
+      ETCD_HOST: etcd-b:2379
+      REST_CONNECT_ADDRESS: ho-b-primary:8008
+      PG_CONNECT_ADDRESS: ho-b-primary:5432
+
+  b-source:
+    <<: *node-common
+    container_name: ho-b-source
+    depends_on: [etcd-b]
+    environment:
+      CLUSTER_SCOPE: ho-b
+      NODE_NAME: source
+      ETCD_HOST: etcd-b:2379
+      REST_CONNECT_ADDRESS: ho-b-source:8008
+      PG_CONNECT_ADDRESS: ho-b-source:5432
+
+  b-target:
+    <<: *node-common
+    container_name: ho-b-target
+    depends_on: [etcd-b]
+    environment:
+      CLUSTER_SCOPE: ho-b
+      NODE_NAME: target
+      ETCD_HOST: etcd-b:2379
+      REPLICATEFROM: source
+      REST_CONNECT_ADDRESS: ho-b-target:8008
+      PG_CONNECT_ADDRESS: ho-b-target:5432
+
+  b-newsource:
+    <<: *node-common
+    container_name: ho-b-newsource
+    depends_on: [etcd-b]
+    environment:
+      CLUSTER_SCOPE: ho-b
+      NODE_NAME: newsource
+      ETCD_HOST: etcd-b:2379
+      REST_CONNECT_ADDRESS: ho-b-newsource:8008
+      PG_CONNECT_ADDRESS: ho-b-newsource:5432
+
+  runner:
+    <<: *image
+    container_name: ho-runner
+    networks: [ho]
+    restart: "no"
+    depends_on:
+      - etcd-a
+      - etcd-b
+      - a-primary
+      - a-source
+      - a-target
+      - a-newsource
+      - b-primary
+      - b-source
+      - b-target
+      - b-newsource
+    entrypoint: ["/opt/venv/bin/python", "/opt/handover_e2e/docker/docker_scenario.py"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../evidence:/opt/handover_e2e/evidence

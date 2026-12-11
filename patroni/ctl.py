@@ -72,6 +72,7 @@ from .version import __version__
 
 CONFIG_DIR_PATH = click.get_app_dir('patroni')
 CONFIG_FILE_PATH = os.path.join(CONFIG_DIR_PATH, 'patronictl.yaml')
+logger = logging.getLogger(__name__)
 DCS_DEFAULTS: Dict[str, Dict[str, Any]] = {
     'zookeeper': {'port': 2181, 'template': "zookeeper:\n hosts: ['{host}:{port}']"},
     'exhibitor': {'port': 8181, 'template': "exhibitor:\n hosts: [{host}]\n port: {port}"},
@@ -1484,6 +1485,335 @@ def switchover(cluster_name: str, group: Optional[int], site: Optional[str], lea
     :param scheduled: timestamp when the switchover should be scheduled to occur. If ``now`` perform immediately.
     """
     _do_failover_or_switchover('switchover', cluster_name, group, site, candidate, force, leader, scheduled)
+
+
+@ctl.command('handover', help='Safely hand a cascading replica to another upstream')
+@arg_cluster_name
+@click.option('--target', '-t', required=True, help='Name of the cascading replica whose upstream is changed')
+@click.option('--new-upstream', '-n', required=True, help='Name of the new upstream member (must retain target WAL)')
+@click.option('--old-upstream', '-o', default=None,
+              help='Expected current upstream (default: target tags.replicatefrom or the cluster leader)')
+@click.option('--id', 'handover_id', default=None,
+              help='Idempotency id; reuse the same id to retry a lost response or resume an in-progress handover')
+@click.option('--timeout', type=float, default=180.0, show_default=True,
+              help='Seconds to wait for the handover to complete')
+@click.option('--poll-interval', type=float, default=1.0, show_default=True,
+              help='Seconds between joint completion checks')
+@click.option('--preflight-only', is_flag=True,
+              help='Only validate topology and WAL safety and print the plan, do not change anything')
+@click.option('--json', 'as_json', is_flag=True, help='Print a machine-readable JSON result')
+def handover(cluster_name: str, target: str, new_upstream: str, old_upstream: Optional[str],
+             handover_id: Optional[str], timeout: float, poll_interval: float,
+             preflight_only: bool, as_json: bool) -> None:
+    """Perform a controlled upstream handover of a cascading replica.
+
+    The command first proves that the new upstream has all WAL the target still
+    needs (LSN catch-up, timeline and WAL segment retention), then asks the
+    target Patroni daemon to execute the switch with a durable, idempotent
+    state machine.  Completion is decided jointly from the Patroni member state
+    of the target, the old and the new source and their PostgreSQL replication
+    state.
+
+    Exit codes: ``0`` completed; ``3`` preconditions failed or the operation did
+    not complete within the timeout (an explicit incomplete result is printed
+    and the operation can be safely retried); ``4`` the request response was
+    lost and the outcome is uncertain (retry with ``--id``).
+    """
+    from . import handover as ho
+
+    ctx = click.get_current_context()
+    handover_id = handover_id or ho.new_handover_id()
+    dcs = get_dcs(cluster_name, None)
+    http = PatroniRequest(_get_configuration())
+    started = time.monotonic()
+
+    def emit(result: Dict[str, Any], exit_code: int) -> None:
+        if as_json:
+            click.echo(json.dumps(result, indent=2, default=str))
+        else:
+            _print_handover_human(result)
+        ctx.exit(exit_code)
+
+    try:
+        cluster = dcs.get_cluster()
+    except Exception as exc:  # noqa: BLE001
+        result = ho.build_result(
+            'incomplete', ho.OUTCOME_CONFLICT, handover_id, scope=cluster_name,
+            target=target, new_upstream=new_upstream, reason=ho.REASON_MEMBER_NOT_FOUND,
+            detail='cannot read cluster from DCS: {0}: {1}'.format(type(exc).__name__, exc))
+        emit(result, ho.EXIT_INCOMPLETE)
+        return  # pragma: no cover - ctx.exit raises
+
+    # Retry/resume: a call carrying an id the target already knows attaches to
+    # the durable record instead of re-running preflight against a topology
+    # that may already be in the middle of the switch.
+    resume = _probe_handover_record(http, cluster, target, handover_id)
+    if resume is not None:
+        if resume.get('target') != target or resume.get('new_upstream') != new_upstream:
+            detail = 'existing handover {0} targets {1} -> {2}'.format(
+                handover_id, resume.get('target'), resume.get('new_upstream'))
+            result = ho.build_result(
+                'incomplete', ho.OUTCOME_CONFLICT, handover_id, scope=cluster_name,
+                target=target, new_upstream=new_upstream, reason=ho.REASON_ACTIVE_HANDOVER,
+                detail=detail, record=resume)
+            emit(result, ho.EXIT_INCOMPLETE)
+            return  # pragma: no cover
+        plan = {
+            'old_upstream': resume.get('old_upstream') or old_upstream or '',
+            'new_upstream': new_upstream,
+            'barrier': resume.get('barrier') or {'lsn': 0},
+            'slot_name': resume.get('slot_name') or ho.slot_name_from_member_name(target),
+        }
+        _post_handover_record(http, cluster, target, handover_id, plan, cluster_name)
+        result = _wait_handover_completion(
+            http, dcs, handover_id=handover_id, scope=cluster_name, target=target,
+            old_upstream=plan['old_upstream'], new_upstream=new_upstream,
+            barrier_lsn=int(ho.lsn_to_int((plan['barrier'] or {}).get('lsn') or 0)),
+            slot_name=plan['slot_name'], timeout=timeout, poll_interval=poll_interval,
+            started=started)
+        emit(result, ho.EXIT_COMPLETED if result.get('status') == 'completed' else ho.EXIT_INCOMPLETE)
+        return  # pragma: no cover
+
+    try:
+        topology = ho.resolve_topology(cluster, target, new_upstream, old_upstream)
+        plan = ho.evaluate_preflight(
+            cluster, topology['target'], topology['old_upstream'], topology['new_upstream'])
+    except ho.HandoverIncomplete as exc:
+        result = exc.result
+        result.setdefault('handover_id', handover_id)
+        result.setdefault('scope', cluster_name)
+        emit(result, ho.EXIT_INCOMPLETE)
+        return  # pragma: no cover - ctx.exit raises
+
+    public_plan = {k: v for k, v in plan.items() if k != 'snapshots'}
+    if preflight_only:
+        emit({'status': 'ready', 'outcome': 'preflight_ok', 'handover_id': handover_id,
+              'scope': cluster_name, 'plan': public_plan}, ho.EXIT_COMPLETED)
+        return
+
+    target_member = topology['target']
+    payload = {
+        'id': handover_id,
+        'scope': cluster_name,
+        'target': target,
+        'old_upstream': plan['old_upstream'],
+        'new_upstream': new_upstream,
+        'barrier': plan['barrier'],
+        'client': 'patronictl',
+    }
+
+    try:
+        response = http.request('POST', target_member.get_endpoint_url(ho.HANDOVER_ENDPOINT),
+                                body=payload, timeout=min(15.0, max(3.0, timeout)), retries=0)
+        body = json.loads(response.data.decode('utf-8') or '{}')
+    except Exception as exc:  # noqa: BLE001 - any transport failure is "uncertain"
+        logger.warning('handover request to %s failed: %r', target, exc)
+        retry_cmd = (
+            'patronictl handover {0} --target {1} --new-upstream {2} --id {3}'.format(
+                cluster_name, target, new_upstream, handover_id))
+        result = ho.build_result(
+            'uncertain', ho.OUTCOME_TRANSPORT_ERROR, handover_id, scope=cluster_name,
+            target=target, old_upstream=plan['old_upstream'], new_upstream=new_upstream,
+            reason=ho.OUTCOME_TRANSPORT_ERROR,
+            detail='{0}: {1}'.format(type(exc).__name__, exc), retry=retry_cmd)
+        emit(result, ho.EXIT_UNCERTAIN)
+        return  # pragma: no cover
+
+    if response.status == 409 and body.get('reason') == ho.REASON_ACTIVE_HANDOVER:
+        existing = body.get('record') or {}
+        if existing.get('id') != handover_id:
+            result = ho.build_result(
+                'incomplete', ho.OUTCOME_CONFLICT, handover_id, scope=cluster_name,
+                target=target, old_upstream=plan['old_upstream'], new_upstream=new_upstream,
+                reason=ho.REASON_ACTIVE_HANDOVER, detail=body.get('detail'),
+                record=body.get('record'))
+            emit(result, ho.EXIT_INCOMPLETE)
+            return  # pragma: no cover
+    elif response.status not in (200, 202):
+        emit(ho.build_result('incomplete', ho.OUTCOME_PREFLIGHT_FAILED, handover_id,
+                             scope=cluster_name, target=target,
+                             old_upstream=plan['old_upstream'], new_upstream=new_upstream,
+                             reason=body.get('reason', 'target_rejected_request'),
+                             detail=body.get('detail') or body, record=body.get('record')),
+             ho.EXIT_INCOMPLETE)
+        return  # pragma: no cover
+
+    result = _wait_handover_completion(
+        http, dcs, handover_id=handover_id, scope=cluster_name, target=target,
+        old_upstream=plan['old_upstream'], new_upstream=new_upstream,
+        barrier_lsn=int(plan['barrier']['lsn']), slot_name=plan['slot_name'],
+        timeout=timeout, poll_interval=poll_interval, started=started,
+        initial_record=body if response.status == 200 else None)
+    emit(result, ho.EXIT_COMPLETED if result.get('status') == 'completed' else ho.EXIT_INCOMPLETE)
+
+
+def _probe_handover_record(http: Any, cluster: Cluster, target: str,
+                           handover_id: str) -> Optional[Dict[str, Any]]:
+    """Return the target handover record if it carries *handover_id*."""
+    from . import handover as ho
+    member = cluster.get_member(target, False)
+    if member is None or not member.api_url:
+        return None
+    try:
+        resp = http.request('GET', member.get_endpoint_url(ho.HANDOVER_ENDPOINT),
+                            timeout=5, retries=0)
+        if resp.status != 200:
+            return None
+        record = json.loads(resp.data.decode('utf-8') or '{}')
+        return record if isinstance(record, dict) and record.get('id') == handover_id else None
+    except Exception as exc:  # noqa: BLE001
+        logger.debug('handover resume probe failed for %s: %r', target, exc)
+        return None
+
+
+def _post_handover_record(http: Any, cluster: Cluster, target: str, handover_id: str,
+                          plan: Dict[str, Any], scope: str) -> None:
+    """Best-effort idempotent re-POST of a resumed handover request."""
+    from . import handover as ho
+    member = cluster.get_member(target, False)
+    if member is None:
+        return
+    payload = {'id': handover_id, 'scope': scope, 'target': target,
+               'old_upstream': plan.get('old_upstream'), 'new_upstream': plan.get('new_upstream'),
+               'barrier': plan.get('barrier'), 'client': 'patronictl-retry'}
+    try:
+        http.request('POST', member.get_endpoint_url(ho.HANDOVER_ENDPOINT), body=payload,
+                     timeout=10, retries=0)
+    except Exception as exc:  # noqa: BLE001 - waiting on the durable record still works
+        logger.debug('handover resume re-POST failed: %r', exc)
+
+
+def _wait_handover_completion(http: Any, dcs: AbstractDCS, *, handover_id: str, scope: str,
+                              target: str, old_upstream: str, new_upstream: str,
+                              barrier_lsn: int, slot_name: str, timeout: float,
+                              poll_interval: float, started: float,
+                              initial_record: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Poll the joint Patroni/PostgreSQL completion verdict until done/deadline."""
+    from . import handover as ho
+    deadline = started + max(1.0, timeout)
+    last_record: Optional[Dict[str, Any]] = initial_record or None
+    cluster: Optional[Cluster] = None
+
+    while True:
+        try:
+            cluster = dcs.get_cluster()
+        except Exception as exc:  # noqa: BLE001
+            logger.debug('handover: DCS refresh failed: %r', exc)
+
+        target_member = cluster.get_member(target, False) if cluster else None
+        if target_member is not None:
+            try:
+                rec_resp = http.request('GET', target_member.get_endpoint_url(ho.HANDOVER_ENDPOINT),
+                                        timeout=5, retries=1)
+                if rec_resp.status == 200:
+                    last_record = json.loads(rec_resp.data.decode('utf-8') or '{}')
+                    if last_record.get('state') == ho.STATE_BLOCKED:
+                        return ho.build_result(
+                            'incomplete', ho.OUTCOME_TARGET_BLOCKED, handover_id, scope=scope,
+                            target=target, old_upstream=old_upstream, new_upstream=new_upstream,
+                            reason=last_record.get('reason') or ho.REASON_UNKNOWN,
+                            detail=last_record.get('detail'), record=last_record,
+                            elapsed_seconds=round(time.monotonic() - started, 2))
+            except Exception as exc:  # noqa: BLE001
+                logger.debug('handover: record fetch failed: %r', exc)
+
+        if cluster is not None:
+            try:
+                verdict = ho.evaluate_completion(
+                    cluster, target, old_upstream, new_upstream, barrier_lsn)
+            except Exception as exc:  # noqa: BLE001
+                logger.debug('handover: completion evaluation failed: %r', exc)
+                verdict = {'completed': False, 'checks': {}, 'evidence': {}}
+        else:
+            verdict = {'completed': False, 'checks': {}, 'evidence': {}}
+
+        if verdict.get('completed') and cluster is not None:
+            api_status = _collect_handover_api_status(
+                http, cluster, target, old_upstream, new_upstream)
+            try:
+                verdict = ho.evaluate_completion(
+                    cluster, target, old_upstream, new_upstream, barrier_lsn,
+                    api_status=api_status)
+            except Exception:  # noqa: BLE001
+                pass
+            return {'status': 'completed', 'outcome': ho.OUTCOME_COMPLETED,
+                    'handover_id': handover_id, 'scope': scope, 'target': target,
+                    'old_upstream': old_upstream, 'new_upstream': new_upstream,
+                    'barrier': {'lsn': barrier_lsn, 'lsn_text': ho.int_to_lsn(barrier_lsn)},
+                    'slot_name': slot_name,
+                    'elapsed_seconds': round(time.monotonic() - started, 2),
+                    'record': last_record, 'verdict': verdict}
+
+        if time.monotonic() >= deadline:
+            return ho.build_result(
+                'incomplete', ho.OUTCOME_TIMEOUT, handover_id, scope=scope,
+                target=target, old_upstream=old_upstream, new_upstream=new_upstream,
+                reason=ho.REASON_COMPLETION_TIMEOUT,
+                detail='handover did not reach the joint completion condition within {0}s; '
+                       'the durable record (if any) can be retried with --id {1}'.format(
+                           timeout, handover_id),
+                record=last_record, verdict=verdict,
+                elapsed_seconds=round(time.monotonic() - started, 2))
+
+        time.sleep(max(0.1, poll_interval))
+
+
+def _collect_handover_api_status(
+        http: Any, cluster: Cluster, target: str, old_upstream: str,
+        new_upstream: str) -> Dict[str, Any]:
+    """Fetch live ``GET /patroni`` status from the three involved members."""
+    statuses: Dict[str, Any] = {}
+    for name in (target, old_upstream, new_upstream):
+        member = cluster.get_member(name, False) or cluster.get_member(name, True)
+        if member is None or not member.api_url:
+            continue
+        try:
+            resp = http.request('GET', member.get_endpoint_url('patroni'), timeout=5, retries=1)
+            if resp.status == 200:
+                statuses[name] = json.loads(resp.data.decode('utf-8') or '{}')
+        except Exception as exc:  # noqa: BLE001
+            logger.debug('handover: /patroni fetch for %s failed: %r', name, exc)
+    return statuses
+
+
+def _print_handover_human(result: Dict[str, Any]) -> None:
+    """Render a human-readable handover result (``--json`` is for automation)."""
+    status = result.get('status')
+    click.echo('Handover {0}: {1}'.format(status.upper(), result.get('handover_id') or '-'))
+    if result.get('scope'):
+        click.echo('  cluster       : {0}'.format(result['scope']))
+    if result.get('target'):
+        click.echo('  target        : {0}'.format(result['target']))
+    if result.get('old_upstream'):
+        click.echo('  old upstream  : {0}'.format(result['old_upstream']))
+    if result.get('new_upstream'):
+        click.echo('  new upstream  : {0}'.format(result['new_upstream']))
+    barrier = result.get('barrier') or {}
+    if barrier:
+        click.echo('  barrier LSN   : {0} ({1})'.format(barrier.get('lsn_text'), barrier.get('wal_file') or ''))
+    if result.get('reason'):
+        click.echo('  reason        : {0}'.format(result['reason']))
+    if result.get('detail'):
+        click.echo('  detail        : {0}'.format(result['detail']))
+    verdict = result.get('verdict') or {}
+    checks = verdict.get('checks') or {}
+    if checks:
+        table = PrettyTable(['check', 'ok', 'detail'])
+        table.align['detail'] = 'l'
+        for name, check in checks.items():
+            detail = check.get('detail')
+            if isinstance(detail, (dict, list)):
+                detail = json.dumps(detail, default=str)
+            table.add_row([name, 'yes' if check.get('ok') else 'NO', str(detail)[:160]])
+        click.echo(table)
+    if status == 'completed':
+        click.echo('Handover completed: target is served by the new upstream and all '
+                   'confirmed WAL up to the barrier is applied.')
+    elif status == 'uncertain':
+        click.echo('The handover request outcome is uncertain; retry with the same --id.', err=True)
+    else:
+        click.echo('Handover NOT reported as successful: resolve the reason above and retry '
+                   '(the operation is safe to retry).', err=True)
 
 
 def generate_topology(level: int, member: Dict[str, Any],

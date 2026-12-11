@@ -1,0 +1,44 @@
+# Image for the cascade handover E2E: PostgreSQL 15 + etcd + Patroni (this
+# working tree, including the handover feature) + the E2E harness.
+#
+# Build from the repository root:
+#   docker build -f handover_e2e/docker/Dockerfile.handover -t patroni-handover-e2e .
+FROM postgres:15-bookworm
+
+ARG ETCD_VERSION=v3.5.21
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/opt/patroni-src:/opt/venv/lib/python3.11/site-packages \
+    HO_PGBIN=/usr/lib/postgresql/15/bin \
+    HO_ETCD=/usr/local/bin/etcd \
+    HO_PGUSER=postgres
+
+USER root
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        python3 python3-venv python3-pip curl ca-certificates jq docker-cli; \
+    curl -sL "https://github.com/etcd-io/etcd/releases/download/${ETCD_VERSION}/etcd-${ETCD_VERSION}-linux-$(dpkg --print-architecture).tar.gz" \
+        | tar xz -C /usr/local/bin --strip-components=1 \
+          --wildcards --no-anchored etcd etcdctl; \
+    python3 -m venv /opt/venv; \
+    /opt/venv/bin/pip install --no-cache-dir \
+        "PyYAML>=6" "click>=8" prettytable python-dateutil psutil ydiff \
+        python-json-logger psycopg2-binary python-etcd pytest; \
+    rm -rf /var/lib/apt/lists/*
+
+# Patroni source (with the handover feature) and the E2E harness.
+COPY patroni.py patronictl.py setup.py requirements.txt /opt/patroni-src/
+COPY patroni /opt/patroni-src/patroni
+COPY handover_e2e /opt/handover_e2e
+
+# The postgres user owns the PostgreSQL data tree; the runner needs docker CLI
+# access to the mounted socket for container-level fault injection.
+RUN chown -R postgres:postgres /opt/handover_e2e /opt/patroni-src; \
+    mkdir -p /var/lib/postgresql/data; chown -R postgres:postgres /var/lib/postgresql
+
+WORKDIR /opt/handover_e2e
+
+# Node services render a YAML config and run Patroni as the postgres user.
+ENTRYPOINT ["/opt/venv/bin/python", "/opt/handover_e2e/docker/render_and_run.py"]

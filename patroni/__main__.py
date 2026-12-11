@@ -333,6 +333,8 @@ class Patroni(AbstractPatroniDaemon, ClusterSite, Tags):
         global_config.update(None, self.config.dynamic_configuration)
 
         self.postgresql = Postgresql(self.config['postgresql'], self.dcs.mpp)
+        from patroni.handover import HandoverManager
+        self.handover_manager = HandoverManager(self)
         self.api = RestApiServer(self, self.config['restapi'])
         self.ha = Ha(self)
         self.postgresql.stopping = lambda: self.received_sigterm
@@ -342,6 +344,8 @@ class Patroni(AbstractPatroniDaemon, ClusterSite, Tags):
         self.postgresql.guard_owns_stop = self.shutdown_guard.owns_stop
 
         self._tags = self._get_tags()
+        # Re-apply a durable handover override restored from the data directory.
+        self.refresh_handover_tags()
         self.next_run = time.monotonic()
         self.scheduled_restart: Dict[str, Any] = {}
 
@@ -442,6 +446,7 @@ class Patroni(AbstractPatroniDaemon, ClusterSite, Tags):
             super(Patroni, self).reload_config(sighup, local)
             if local:
                 self._tags = self._get_tags()
+                self.refresh_handover_tags()
                 self.request.reload_config(self.config)
             try:
                 received_new_cert = sighup and self.api.reload_local_certificate()
@@ -464,9 +469,24 @@ class Patroni(AbstractPatroniDaemon, ClusterSite, Tags):
         except Exception:
             logger.exception('Failed to reload config_file=%s', self.config.config_file)
 
+    def refresh_handover_tags(self) -> None:
+        """Rebuild cached tags from local configuration and the handover override.
+
+        A controlled cascade upstream handover temporarily overrides the local
+        ``tags.replicatefrom`` value (durable across daemon restarts through the
+        handover record in the PostgreSQL data directory).  The override is
+        merged into :attr:`_tags` so that :attr:`tags` keeps returning the same
+        live mapping used by the HA follow logic and member publication.
+        """
+        tags = self._get_tags()
+        handover_upstream = self.handover_manager.upstream_override()
+        if handover_upstream:
+            tags['replicatefrom'] = handover_upstream
+        self._tags = tags
+
     @property
     def tags(self) -> Dict[str, Any]:
-        """Tags configured for this node, if any."""
+        """Tags configured for this node, including any active handover override."""
         return self._tags
 
     def schedule_next_run(self) -> None:
