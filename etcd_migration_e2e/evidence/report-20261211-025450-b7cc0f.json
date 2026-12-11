@@ -1,0 +1,501 @@
+{
+  "run_id": "20261211-025450-b7cc0f",
+  "started_at": "2026-12-11T02:54:50+0000",
+  "topology": {
+    "old_etcd": "127.0.0.1:24001",
+    "new_etcd": "127.0.0.1:24101",
+    "source_namespace": "source-ns",
+    "target_namespace": "target-ns",
+    "decoy_namespace": "decoy-ns",
+    "scope": "main",
+    "selected_api": {
+      "primary": "127.0.0.1:26001",
+      "replica1": "127.0.0.1:26002",
+      "replica2": "127.0.0.1:26003"
+    },
+    "decoy_api": {
+      "primary": "127.0.0.1:26101",
+      "replica1": "127.0.0.1:26102",
+      "replica2": "127.0.0.1:26103"
+    }
+  },
+  "phases": [
+    {
+      "name": "start-etcd",
+      "started_at": "02:54:50",
+      "old_version": "3.5.16",
+      "new_version": "3.5.16",
+      "elapsed": 1.39,
+      "status": "passed"
+    },
+    {
+      "name": "start-decoy-cluster",
+      "started_at": "02:54:52",
+      "decoy_seed_rc": 0,
+      "decoy_marker_patch": 200,
+      "decoy_config_keys": [
+        "decoy_marker",
+        "loop_wait",
+        "maximum_lag_on_failover",
+        "postgresql",
+        "retry_timeout",
+        "ttl"
+      ],
+      "elapsed": 15.39,
+      "status": "passed"
+    },
+    {
+      "name": "start-selected-cluster",
+      "started_at": "02:55:07",
+      "selected_roles": {
+        "primary": "primary",
+        "replica1": "replica",
+        "replica2": "replica"
+      },
+      "baseline_config_keys": [
+        "loop_wait",
+        "maximum_lag_on_failover",
+        "postgresql",
+        "retry_timeout",
+        "ttl"
+      ],
+      "elapsed": 14.42,
+      "status": "passed"
+    },
+    {
+      "name": "start-workloads",
+      "started_at": "02:55:22",
+      "baseline_records": 26,
+      "initial_patches": 10,
+      "workload_started": true,
+      "elapsed": 3.01,
+      "status": "passed"
+    },
+    {
+      "name": "migrate-etcd",
+      "started_at": "02:55:25",
+      "cli_rc": 0,
+      "cli_log_tail": "    \"sysid\": \"7717874590529398152\",\n        \"leader\": \"primary\",\n        \"members\": [\n          \"primary\",\n          \"replica1\",\n          \"replica2\"\n        ],\n        \"config_present\": true,\n        \"config_revision\": 46\n      },\n      \"destination\": {\n        \"reachable\": true,\n        \"prefix\": \"/target-ns/main\",\n        \"key_count\": 7,\n        \"sysid\": \"7717874590529398152\",\n        \"leader\": \"primary\",\n        \"members\": [\n          \"primary\",\n          \"replica1\",\n          \"replica2\"\n        ],\n        \"config_present\": true,\n        \"config_revision\": 42\n      }\n    },\n    \"members\": [\n      {\n        \"name\": \"primary\",\n        \"api_url\": \"http://127.0.0.1:26001\",\n        \"role\": \"primary\",\n        \"state\": \"running\",\n        \"dcs_state\": \"completed\",\n        \"active_dcs\": {\n          \"dcs_class\": \"Etcd3\",\n          \"prefix\": \"/target-ns/main\",\n          \"namespace\": \"target-ns\",\n          \"scope\": \"main\",\n          \"endpoints\": [\n            \"http://127.0.0.1:24101\"\n          ],\n          \"dcs\": \"etcd3\"\n        }\n      },\n      {\n        \"name\": \"replica1\",\n        \"api_url\": \"http://127.0.0.1:26002\",\n        \"role\": \"replica\",\n        \"state\": \"running\",\n        \"dcs_state\": \"completed\",\n        \"active_dcs\": {\n          \"dcs_class\": \"Etcd3\",\n          \"prefix\": \"/target-ns/main\",\n          \"namespace\": \"target-ns\",\n          \"scope\": \"main\",\n          \"endpoints\": [\n            \"http://127.0.0.1:24101\"\n          ],\n          \"dcs\": \"etcd3\"\n        }\n      },\n      {\n        \"name\": \"replica2\",\n        \"api_url\": \"http://127.0.0.1:26003\",\n        \"role\": \"replica\",\n        \"state\": \"running\",\n        \"dcs_state\": \"completed\",\n        \"active_dcs\": {\n          \"dcs_class\": \"Etcd3\",\n          \"prefix\": \"/target-ns/main\",\n          \"namespace\": \"target-ns\",\n          \"scope\": \"main\",\n          \"endpoints\": [\n            \"http://127.0.0.1:24101\"\n          ],\n          \"dcs\": \"etcd3\"\n        }\n      }\n    ]\n  },\n  \"elapsed_seconds\": 0.44,\n  \"complete\": true\n}\n",
+      "complete": true,
+      "copy": {
+        "copied_keys": 7,
+        "mismatches": 0
+      },
+      "switches": [
+        {
+          "member": "replica1",
+          "skipped": false
+        },
+        {
+          "member": "replica2",
+          "skipped": false
+        },
+        {
+          "member": "primary",
+          "skipped": false
+        }
+      ],
+      "elapsed": 0.57,
+      "status": "passed"
+    },
+    {
+      "name": "config-traffic-after-cutover",
+      "started_at": "02:55:25",
+      "patcher_stats": {
+        "attempts": 43,
+        "failures": 0,
+        "last_success_at": {
+          "postgresql.parameters.log_min_duration_statement": 1796957731.3992043,
+          "postgresql.parameters.work_mem": 1796957731.6156
+        },
+        "last_value": {
+          "postgresql.parameters.log_min_duration_statement": 142,
+          "postgresql.parameters.work_mem": "7MB"
+        },
+        "stopped_at": 1796957731.7300901,
+        "success": 43,
+        "timeouts": 0
+      },
+      "last_values": {
+        "postgresql.parameters.work_mem": "7MB",
+        "postgresql.parameters.log_min_duration_statement": 142
+      },
+      "elapsed": 6.04,
+      "status": "passed"
+    },
+    {
+      "name": "reconcile-config",
+      "started_at": "02:55:31",
+      "rc": 0,
+      "log_tail": "{\n  \"old_prefix\": \"/source-ns/main\",\n  \"new_prefix\": \"/target-ns/main\",\n  \"ledger_last_values\": {\n    \"postgresql.parameters.work_mem\": \"7MB\",\n    \"postgresql.parameters.log_min_duration_statement\": 142\n  },\n  \"ledger_failures\": 0,\n  \"patch_result\": {\n    \"status\": 200\n  },\n  \"applied_config\": {\n    \"ttl\": 30,\n    \"loop_wait\": 2,\n    \"retry_timeout\": 5,\n    \"maximum_lag_on_failover\": 1048576,\n    \"postgresql\": {\n      \"use_pg_rewind\": false,\n      \"pg_hba\": [\n        \"local all all trust\",\n        \"local replication all trust\",\n        \"host all all 127.0.0.1/32 trust\",\n        \"host replication all 127.0.0.1/32 trust\"\n      ],\n      \"parameters\": {\n        \"wal_level\": \"replica\",\n        \"max_wal_senders\": 16,\n        \"max_replication_slots\": 16,\n        \"wal_keep_size\": 64,\n        \"hot_standby\": \"on\",\n        \"log_min_messages\": \"warning\",\n        \"work_mem\": \"7MB\",\n        \"log_min_duration_statement\": 142\n      }\n    }\n  }\n}\n",
+      "elapsed": 3.22,
+      "status": "passed"
+    },
+    {
+      "name": "disconnect-old-etcd",
+      "started_at": "02:55:34",
+      "records_at_disconnect": 384,
+      "max_seq_at_disconnect": 384,
+      "old_etcd_killed": true,
+      "members_healthy_after_disconnect": true,
+      "new_etcd_version": "3.5.16",
+      "elapsed": 6.07,
+      "status": "passed"
+    },
+    {
+      "name": "post-disconnect-writes",
+      "started_at": "02:55:41",
+      "writer_stats": {
+        "error_samples": [],
+        "errors": 0,
+        "next_seq": 1027,
+        "written": 1026
+      },
+      "total_committed": 1026,
+      "max_seq": 1026,
+      "records_committed_after_disconnect": 642,
+      "elapsed": 15.05,
+      "status": "passed"
+    },
+    {
+      "name": "replication-and-ledger",
+      "started_at": "02:55:56",
+      "replication": {
+        "replicas": {
+          "replica1": {
+            "is_recovery": true,
+            "receiver_status": "streaming",
+            "received_bytes": 67678248,
+            "replayed_bytes": 67678248,
+            "work_mem": "7MB",
+            "log_min_duration_statement_raw": "142ms",
+            "log_min_duration_statement": 142.0,
+            "caught_up": true
+          },
+          "replica2": {
+            "is_recovery": true,
+            "receiver_status": "streaming",
+            "received_bytes": 67678248,
+            "replayed_bytes": 67678248,
+            "work_mem": "7MB",
+            "log_min_duration_statement_raw": "142ms",
+            "log_min_duration_statement": 142.0,
+            "caught_up": true
+          }
+        },
+        "primary_lsn_bytes": 67678248,
+        "senders": {
+          "replica2": {
+            "state": "streaming",
+            "sync_state": "async",
+            "replay_bytes": 67678248
+          },
+          "replica1": {
+            "state": "streaming",
+            "sync_state": "async",
+            "replay_bytes": 67678248
+          }
+        },
+        "ok": true
+      },
+      "reconcile_primary": {
+        "cluster_id": "selected",
+        "confirmed": 1026,
+        "db_rows": 1026,
+        "missing_seqs": [],
+        "mismatched_seqs": [],
+        "extra_seqs": [],
+        "max_seq": 1026
+      },
+      "reconcile_replica1": {
+        "cluster_id": "selected",
+        "confirmed": 1026,
+        "db_rows": 1026,
+        "missing_seqs": [],
+        "mismatched_seqs": [],
+        "extra_seqs": [],
+        "max_seq": 1026
+      },
+      "reconcile_replica2": {
+        "cluster_id": "selected",
+        "confirmed": 1026,
+        "db_rows": 1026,
+        "missing_seqs": [],
+        "mismatched_seqs": [],
+        "extra_seqs": [],
+        "max_seq": 1026
+      },
+      "elapsed": 125.4,
+      "status": "passed"
+    },
+    {
+      "name": "config-verification",
+      "started_at": "02:58:01",
+      "guc_values": {
+        "primary": {
+          "work_mem": "7MB",
+          "log_min_duration_statement": "142ms"
+        },
+        "replica1": {
+          "work_mem": "7MB",
+          "log_min_duration_statement": "142ms"
+        },
+        "replica2": {
+          "work_mem": "7MB",
+          "log_min_duration_statement": "142ms"
+        }
+      },
+      "last_values": {
+        "postgresql.parameters.work_mem": "7MB",
+        "postgresql.parameters.log_min_duration_statement": 142
+      },
+      "elapsed": 0.04,
+      "status": "passed"
+    },
+    {
+      "name": "cli-verify",
+      "started_at": "02:58:01",
+      "rc": 0,
+      "verdict_ok": true,
+      "failed_checks": [],
+      "elapsed": 0.19,
+      "status": "passed"
+    },
+    {
+      "name": "post-exit-config-changes",
+      "started_at": "02:58:01",
+      "post_exit_patches": {
+        "a_status": 200,
+        "b_status": 200,
+        "a_error": null,
+        "b_error": null
+      },
+      "propagated": {
+        "primary": {
+          "postgresql.parameters.work_mem": "13MB",
+          "postgresql.parameters.log_min_duration_statement": 9999
+        },
+        "replica1": {
+          "postgresql.parameters.work_mem": "13MB",
+          "postgresql.parameters.log_min_duration_statement": 9999
+        },
+        "replica2": {
+          "postgresql.parameters.work_mem": "13MB",
+          "postgresql.parameters.log_min_duration_statement": 9999
+        }
+      },
+      "elapsed": 2.11,
+      "status": "passed"
+    },
+    {
+      "name": "cross-cluster-isolation",
+      "started_at": "02:58:03",
+      "decoy_roles": {
+        "primary": "primary",
+        "replica1": "replica",
+        "replica2": "replica"
+      },
+      "decoy_config_marker": "decoy-only-20261211-025450-b7cc0f",
+      "selected_cluster_ids": [
+        "selected"
+      ],
+      "decoy_cluster_ids": [
+        "decoy"
+      ],
+      "record_counts": {
+        "selected": 1026,
+        "decoy": 25
+      },
+      "decoy_reconcile": {
+        "cluster_id": "decoy",
+        "confirmed": 25,
+        "db_rows": 25,
+        "missing_seqs": [],
+        "mismatched_seqs": [],
+        "extra_seqs": [],
+        "max_seq": 25
+      },
+      "elapsed": 5.1,
+      "status": "passed"
+    }
+  ],
+  "checks": [
+    {
+      "name": "replication:all-streaming-caught-up",
+      "ok": true,
+      "detail": {
+        "replica1": {
+          "is_recovery": true,
+          "receiver_status": "streaming",
+          "replayed_bytes": 67678248,
+          "caught_up": true
+        },
+        "replica2": {
+          "is_recovery": true,
+          "receiver_status": "streaming",
+          "replayed_bytes": 67678248,
+          "caught_up": true
+        }
+      }
+    },
+    {
+      "name": "ledger:primary-matches",
+      "ok": true,
+      "detail": {
+        "cluster_id": "selected",
+        "confirmed": 1026,
+        "db_rows": 1026,
+        "missing_seqs": [],
+        "mismatched_seqs": [],
+        "extra_seqs": [],
+        "max_seq": 1026
+      }
+    },
+    {
+      "name": "ledger:replica1-matches",
+      "ok": true,
+      "detail": {
+        "cluster_id": "selected",
+        "confirmed": 1026,
+        "db_rows": 1026,
+        "missing_seqs": [],
+        "mismatched_seqs": [],
+        "extra_seqs": [],
+        "max_seq": 1026
+      }
+    },
+    {
+      "name": "ledger:replica2-matches",
+      "ok": true,
+      "detail": {
+        "cluster_id": "selected",
+        "confirmed": 1026,
+        "db_rows": 1026,
+        "missing_seqs": [],
+        "mismatched_seqs": [],
+        "extra_seqs": [],
+        "max_seq": 1026
+      }
+    },
+    {
+      "name": "config:items-effective-on-all-members",
+      "ok": true,
+      "detail": {
+        "primary": {
+          "work_mem": "7MB",
+          "log_min_duration_statement": "142ms"
+        },
+        "replica1": {
+          "work_mem": "7MB",
+          "log_min_duration_statement": "142ms"
+        },
+        "replica2": {
+          "work_mem": "7MB",
+          "log_min_duration_statement": "142ms"
+        }
+      }
+    },
+    {
+      "name": "config:primary:last-values",
+      "ok": true,
+      "detail": {
+        "expected": {
+          "postgresql.parameters.work_mem": "7MB",
+          "postgresql.parameters.log_min_duration_statement": 142
+        },
+        "actual": {
+          "postgresql.parameters.work_mem": "7MB",
+          "postgresql.parameters.log_min_duration_statement": 142
+        }
+      }
+    },
+    {
+      "name": "config:replica1:last-values",
+      "ok": true,
+      "detail": {
+        "expected": {
+          "postgresql.parameters.work_mem": "7MB",
+          "postgresql.parameters.log_min_duration_statement": 142
+        },
+        "actual": {
+          "postgresql.parameters.work_mem": "7MB",
+          "postgresql.parameters.log_min_duration_statement": 142
+        }
+      }
+    },
+    {
+      "name": "config:replica2:last-values",
+      "ok": true,
+      "detail": {
+        "expected": {
+          "postgresql.parameters.work_mem": "7MB",
+          "postgresql.parameters.log_min_duration_statement": 142
+        },
+        "actual": {
+          "postgresql.parameters.work_mem": "7MB",
+          "postgresql.parameters.log_min_duration_statement": 142
+        }
+      }
+    },
+    {
+      "name": "config:post-exit-patch-a",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "config:post-exit-patch-b",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "config:primary:post-exit-updates",
+      "ok": true,
+      "detail": {
+        "postgresql.parameters.work_mem": "13MB",
+        "postgresql.parameters.log_min_duration_statement": 9999
+      }
+    },
+    {
+      "name": "config:replica1:post-exit-updates",
+      "ok": true,
+      "detail": {
+        "postgresql.parameters.work_mem": "13MB",
+        "postgresql.parameters.log_min_duration_statement": 9999
+      }
+    },
+    {
+      "name": "config:replica2:post-exit-updates",
+      "ok": true,
+      "detail": {
+        "postgresql.parameters.work_mem": "13MB",
+        "postgresql.parameters.log_min_duration_statement": 9999
+      }
+    },
+    {
+      "name": "isolation:selected-db-only-selected",
+      "ok": true,
+      "detail": [
+        "selected"
+      ]
+    },
+    {
+      "name": "isolation:decoy-db-only-decoy",
+      "ok": true,
+      "detail": [
+        "decoy"
+      ]
+    },
+    {
+      "name": "isolation:overlapping-seq-distinct",
+      "ok": true,
+      "detail": {
+        "decoy_max_seq": 25,
+        "selected_count": 1026
+      }
+    }
+  ],
+  "complete": true,
+  "migration_window_seconds": 0.57,
+  "finished_at": "2026-12-11T02:58:18+0000",
+  "elapsed_seconds": 207.2
+}

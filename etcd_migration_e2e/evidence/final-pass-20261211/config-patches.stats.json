@@ -1,0 +1,15 @@
+{
+  "attempts": 43,
+  "failures": 0,
+  "last_success_at": {
+    "postgresql.parameters.log_min_duration_statement": 1796957731.3992043,
+    "postgresql.parameters.work_mem": 1796957731.6156
+  },
+  "last_value": {
+    "postgresql.parameters.log_min_duration_statement": 142,
+    "postgresql.parameters.work_mem": "7MB"
+  },
+  "stopped_at": 1796957731.7300901,
+  "success": 43,
+  "timeouts": 0
+}

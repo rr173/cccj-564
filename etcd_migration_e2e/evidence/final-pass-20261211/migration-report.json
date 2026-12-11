@@ -1,0 +1,478 @@
+{
+  "command": "migrate",
+  "migration_id": "20261211-025450-b7cc0f-mig",
+  "preflight": {
+    "migration_id": "20261211-025450-b7cc0f-mig",
+    "source_prefix": "/source-ns/main",
+    "dest_prefix": "/target-ns/main",
+    "source_etcd": [
+      "127.0.0.1:24001"
+    ],
+    "dest_etcd": [
+      "127.0.0.1:24101"
+    ],
+    "etcd_versions": {
+      "source": "3.5.16",
+      "dest": "3.5.16"
+    },
+    "sysid": "7717874590529398152",
+    "leader": "primary",
+    "member_names": [
+      "primary",
+      "replica1",
+      "replica2"
+    ],
+    "members": [
+      {
+        "name": "primary",
+        "api_url": "http://127.0.0.1:26001",
+        "role": "primary",
+        "state": "running",
+        "dcs_state": null,
+        "active_dcs": null
+      },
+      {
+        "name": "replica1",
+        "api_url": "http://127.0.0.1:26002",
+        "role": "replica",
+        "state": "running",
+        "dcs_state": null,
+        "active_dcs": null
+      },
+      {
+        "name": "replica2",
+        "api_url": "http://127.0.0.1:26003",
+        "role": "replica",
+        "state": "running",
+        "dcs_state": null,
+        "active_dcs": null
+      }
+    ],
+    "config_keys": [
+      "loop_wait",
+      "maximum_lag_on_failover",
+      "postgresql",
+      "retry_timeout",
+      "ttl"
+    ],
+    "source_key_count": 7,
+    "destination_existing_key_count": 0
+  },
+  "copy": {
+    "copied_keys": 7,
+    "mismatches": 0
+  },
+  "switches": [
+    {
+      "member": "replica1",
+      "skipped": false,
+      "active": {
+        "dcs_class": "Etcd3",
+        "prefix": "/target-ns/main",
+        "namespace": "target-ns",
+        "scope": "main",
+        "endpoints": [
+          "http://127.0.0.1:24101"
+        ],
+        "dcs": "etcd3"
+      },
+      "switch": {
+        "id": "20261211-025450-b7cc0f-mig:replica1",
+        "from": {
+          "dcs_class": "Etcd3",
+          "prefix": "/source-ns/main",
+          "namespace": "source-ns",
+          "scope": "main",
+          "endpoints": [
+            "http://127.0.0.1:24001"
+          ],
+          "dcs": "etcd3"
+        },
+        "to": {
+          "dcs_class": "Etcd3",
+          "prefix": "/target-ns/main",
+          "namespace": "target-ns",
+          "scope": "main",
+          "endpoints": [
+            "http://127.0.0.1:24101"
+          ],
+          "dcs": "etcd3"
+        },
+        "sysid": "7717874590529398152",
+        "leader": "primary",
+        "members": [
+          "primary",
+          "replica1",
+          "replica2"
+        ],
+        "config_file": "/home/node/mig/runs/run-20261211-025450-b7cc0f/selected/configs/replica1.yml",
+        "switched_at": 1796957725.4102898
+      }
+    },
+    {
+      "member": "replica2",
+      "skipped": false,
+      "active": {
+        "dcs_class": "Etcd3",
+        "prefix": "/target-ns/main",
+        "namespace": "target-ns",
+        "scope": "main",
+        "endpoints": [
+          "http://127.0.0.1:24101"
+        ],
+        "dcs": "etcd3"
+      },
+      "switch": {
+        "id": "20261211-025450-b7cc0f-mig:replica2",
+        "from": {
+          "dcs_class": "Etcd3",
+          "prefix": "/source-ns/main",
+          "namespace": "source-ns",
+          "scope": "main",
+          "endpoints": [
+            "http://127.0.0.1:24001"
+          ],
+          "dcs": "etcd3"
+        },
+        "to": {
+          "dcs_class": "Etcd3",
+          "prefix": "/target-ns/main",
+          "namespace": "target-ns",
+          "scope": "main",
+          "endpoints": [
+            "http://127.0.0.1:24101"
+          ],
+          "dcs": "etcd3"
+        },
+        "sysid": "7717874590529398152",
+        "leader": "primary",
+        "members": [
+          "primary",
+          "replica1",
+          "replica2"
+        ],
+        "config_file": "/home/node/mig/runs/run-20261211-025450-b7cc0f/selected/configs/replica2.yml",
+        "switched_at": 1796957725.5249517
+      }
+    },
+    {
+      "member": "primary",
+      "skipped": false,
+      "active": {
+        "dcs_class": "Etcd3",
+        "prefix": "/target-ns/main",
+        "namespace": "target-ns",
+        "scope": "main",
+        "endpoints": [
+          "http://127.0.0.1:24101"
+        ],
+        "dcs": "etcd3"
+      },
+      "switch": {
+        "id": "20261211-025450-b7cc0f-mig:primary",
+        "from": {
+          "dcs_class": "Etcd3",
+          "prefix": "/source-ns/main",
+          "namespace": "source-ns",
+          "scope": "main",
+          "endpoints": [
+            "http://127.0.0.1:24001"
+          ],
+          "dcs": "etcd3"
+        },
+        "to": {
+          "dcs_class": "Etcd3",
+          "prefix": "/target-ns/main",
+          "namespace": "target-ns",
+          "scope": "main",
+          "endpoints": [
+            "http://127.0.0.1:24101"
+          ],
+          "dcs": "etcd3"
+        },
+        "sysid": "7717874590529398152",
+        "leader": "primary",
+        "members": [
+          "primary",
+          "replica1",
+          "replica2"
+        ],
+        "config_file": "/home/node/mig/runs/run-20261211-025450-b7cc0f/selected/configs/primary.yml",
+        "switched_at": 1796957725.647971
+      }
+    }
+  ],
+  "verification": {
+    "migration_id": "20261211-025450-b7cc0f-mig",
+    "checks": [
+      {
+        "name": "member:primary:uses-destination-etcd",
+        "ok": true,
+        "detail": {
+          "api_url": "http://127.0.0.1:26001",
+          "active": {
+            "dcs_class": "Etcd3",
+            "prefix": "/target-ns/main",
+            "namespace": "target-ns",
+            "scope": "main",
+            "endpoints": [
+              "http://127.0.0.1:24101"
+            ],
+            "dcs": "etcd3"
+          }
+        }
+      },
+      {
+        "name": "member:replica1:uses-destination-etcd",
+        "ok": true,
+        "detail": {
+          "api_url": "http://127.0.0.1:26002",
+          "active": {
+            "dcs_class": "Etcd3",
+            "prefix": "/target-ns/main",
+            "namespace": "target-ns",
+            "scope": "main",
+            "endpoints": [
+              "http://127.0.0.1:24101"
+            ],
+            "dcs": "etcd3"
+          }
+        }
+      },
+      {
+        "name": "member:replica2:uses-destination-etcd",
+        "ok": true,
+        "detail": {
+          "api_url": "http://127.0.0.1:26003",
+          "active": {
+            "dcs_class": "Etcd3",
+            "prefix": "/target-ns/main",
+            "namespace": "target-ns",
+            "scope": "main",
+            "endpoints": [
+              "http://127.0.0.1:24101"
+            ],
+            "dcs": "etcd3"
+          }
+        }
+      },
+      {
+        "name": "destination:reachable",
+        "ok": true,
+        "detail": {
+          "reachable": true,
+          "prefix": "/target-ns/main",
+          "key_count": 7,
+          "sysid": "7717874590529398152",
+          "leader": "primary",
+          "members": [
+            "primary",
+            "replica1",
+            "replica2"
+          ],
+          "config_present": true,
+          "config_revision": 42
+        }
+      },
+      {
+        "name": "destination:identity",
+        "ok": true,
+        "detail": {
+          "sysid": "7717874590529398152"
+        }
+      },
+      {
+        "name": "destination:leader",
+        "ok": true,
+        "detail": {
+          "leader": "primary"
+        }
+      },
+      {
+        "name": "destination:members",
+        "ok": true,
+        "detail": {
+          "members": [
+            "primary",
+            "replica1",
+            "replica2"
+          ]
+        }
+      },
+      {
+        "name": "destination:config",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "name": "identity:matches-source",
+        "ok": true,
+        "detail": {
+          "source": "7717874590529398152",
+          "destination": "7717874590529398152"
+        }
+      },
+      {
+        "name": "leader:unchanged",
+        "ok": true,
+        "detail": {
+          "expected": "primary",
+          "actual": "primary"
+        }
+      },
+      {
+        "name": "members:set-preserved",
+        "ok": true,
+        "detail": {
+          "source": [
+            "primary",
+            "replica1",
+            "replica2"
+          ],
+          "destination": [
+            "primary",
+            "replica1",
+            "replica2"
+          ]
+        }
+      },
+      {
+        "name": "roles:one-primary",
+        "ok": true,
+        "detail": {
+          "primary": "primary",
+          "replica1": "replica",
+          "replica2": "replica"
+        }
+      },
+      {
+        "name": "member:primary:read-config",
+        "ok": true,
+        "detail": {
+          "status": 200,
+          "keys": [
+            "loop_wait",
+            "maximum_lag_on_failover",
+            "postgresql",
+            "retry_timeout",
+            "ttl"
+          ]
+        }
+      },
+      {
+        "name": "member:replica1:read-config",
+        "ok": true,
+        "detail": {
+          "status": 200,
+          "keys": [
+            "loop_wait",
+            "maximum_lag_on_failover",
+            "postgresql",
+            "retry_timeout",
+            "ttl"
+          ]
+        }
+      },
+      {
+        "name": "member:replica2:read-config",
+        "ok": true,
+        "detail": {
+          "status": 200,
+          "keys": [
+            "loop_wait",
+            "maximum_lag_on_failover",
+            "postgresql",
+            "retry_timeout",
+            "ttl"
+          ]
+        }
+      }
+    ],
+    "ok": true,
+    "etcd": {
+      "source": {
+        "reachable": true,
+        "prefix": "/source-ns/main",
+        "key_count": 7,
+        "sysid": "7717874590529398152",
+        "leader": "primary",
+        "members": [
+          "primary",
+          "replica1",
+          "replica2"
+        ],
+        "config_present": true,
+        "config_revision": 46
+      },
+      "destination": {
+        "reachable": true,
+        "prefix": "/target-ns/main",
+        "key_count": 7,
+        "sysid": "7717874590529398152",
+        "leader": "primary",
+        "members": [
+          "primary",
+          "replica1",
+          "replica2"
+        ],
+        "config_present": true,
+        "config_revision": 42
+      }
+    },
+    "members": [
+      {
+        "name": "primary",
+        "api_url": "http://127.0.0.1:26001",
+        "role": "primary",
+        "state": "running",
+        "dcs_state": "completed",
+        "active_dcs": {
+          "dcs_class": "Etcd3",
+          "prefix": "/target-ns/main",
+          "namespace": "target-ns",
+          "scope": "main",
+          "endpoints": [
+            "http://127.0.0.1:24101"
+          ],
+          "dcs": "etcd3"
+        }
+      },
+      {
+        "name": "replica1",
+        "api_url": "http://127.0.0.1:26002",
+        "role": "replica",
+        "state": "running",
+        "dcs_state": "completed",
+        "active_dcs": {
+          "dcs_class": "Etcd3",
+          "prefix": "/target-ns/main",
+          "namespace": "target-ns",
+          "scope": "main",
+          "endpoints": [
+            "http://127.0.0.1:24101"
+          ],
+          "dcs": "etcd3"
+        }
+      },
+      {
+        "name": "replica2",
+        "api_url": "http://127.0.0.1:26003",
+        "role": "replica",
+        "state": "running",
+        "dcs_state": "completed",
+        "active_dcs": {
+          "dcs_class": "Etcd3",
+          "prefix": "/target-ns/main",
+          "namespace": "target-ns",
+          "scope": "main",
+          "endpoints": [
+            "http://127.0.0.1:24101"
+          ],
+          "dcs": "etcd3"
+        }
+      }
+    ]
+  },
+  "elapsed_seconds": 0.44,
+  "complete": true
+}

@@ -906,6 +906,40 @@ class RestApiHandler(BaseHTTPRequestHandler):
         status_code, payload = self.server.patroni.handover_manager.accept(request)
         self._write_json_response(status_code, payload)
 
+    def do_GET_dcs_status(self) -> None:
+        """Handle a ``GET`` request to ``/dcs_status`` path.
+
+        Report which DCS backend (etcd endpoints and Patroni namespace/prefix)
+        this member is currently managed by and the state of any runtime DCS
+        migration performed through ``POST /dcs_migrate``.
+        """
+        self._write_json_response(200, self.server.patroni.dcs_migration_manager.status_dict())
+
+    @check_access
+    def do_POST_dcs_migrate(self) -> None:
+        """Handle a ``POST`` request to ``/dcs_migrate`` path.
+
+        Switch this running member's DCS client to another etcd cluster and
+        namespace without restarting Patroni or PostgreSQL.  The request body
+        specifies the destination ``hosts`` (or ``host``), ``namespace`` and
+        optionally ``scope``, ``dcs`` and ``persist_config``.  The migration
+        orchestrator is expected to have copied the cluster keyspace first.
+
+        Response codes:
+
+            * ``200``: switch completed (or the same ``id`` was replayed);
+            * ``202``: a migration with the same ``id`` is in progress;
+            * ``400``: malformed request;
+            * ``409``: destination empty, cluster identity mismatch or another
+              migration is active;
+            * ``500/502``: local failure or destination unreachable.
+        """
+        request = self._read_json_content(body_is_optional=True)
+        if not isinstance(request, dict):
+            return self.send_error(400)
+        status_code, payload = self.server.patroni.dcs_migration_manager.migrate(request)
+        self._write_json_response(status_code, payload)
+
     def do_GET_failsafe(self) -> None:
         """Handle a ``GET`` request to ``/failsafe`` path.
 

@@ -335,6 +335,8 @@ class Patroni(AbstractPatroniDaemon, ClusterSite, Tags):
         self.postgresql = Postgresql(self.config['postgresql'], self.dcs.mpp)
         from patroni.handover import HandoverManager
         self.handover_manager = HandoverManager(self)
+        from patroni.dcs_migration import DcsMigrationManager
+        self.dcs_migration_manager = DcsMigrationManager(self)
         self.api = RestApiServer(self, self.config['restapi'])
         self.ha = Ha(self)
         self.postgresql.stopping = lambda: self.received_sigterm
